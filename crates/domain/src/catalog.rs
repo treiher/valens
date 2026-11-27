@@ -202,11 +202,21 @@ const HINGE_MUSCLES: &[(MuscleID, Stimulus)] = &[
     (MuscleID::Forearms, Stimulus::SECONDARY),
 ];
 
+const PLANCHE_MUSCLES: &[(MuscleID, Stimulus)] = &[
+    (MuscleID::FrontDelts, Stimulus::PRIMARY),
+    (MuscleID::Pecs, Stimulus::SECONDARY),
+    (MuscleID::Triceps, Stimulus::SECONDARY),
+    (MuscleID::Biceps, Stimulus::SECONDARY),
+    (MuscleID::Abs, Stimulus::SECONDARY),
+    (MuscleID::Forearms, Stimulus::SECONDARY),
+];
+
 // A name starts with the equipment that sets the exercise apart from its usual form, followed by
 // any modifiers. Names without equipment denote the bodyweight form on the usual apparatus, or the
 // form implied by an established name, such as the leg press or the goblet squat. Where the
-// equipment is commonly left out of the name, the short name is an alias.
-const EXERCISE_VARIANTS: [BaseExercise; 118] = [
+// equipment is commonly left out of the name, the short name is an alias. Where the name without
+// equipment would not identify the bodyweight form, "Bodyweight" takes the place of the equipment.
+const EXERCISE_VARIANTS: [BaseExercise; 131] = [
     BaseExercise {
         name: "90-90 Hip Stretch",
         aliases: &["90/90 Hip Stretch"],
@@ -232,6 +242,27 @@ const EXERCISE_VARIANTS: [BaseExercise; 118] = [
             ]),
             force: Some(Force::Pull),
             laterality: Some(Laterality::Bilateral),
+            ..ExerciseVariant::default()
+        }],
+    },
+    BaseExercise {
+        name: "Arch Body Hold",
+        aliases: &["Arch Hold", "Superman Hold"],
+        force: Force::Static,
+        mechanic: Mechanic::Isolation,
+        laterality: Laterality::Bilateral,
+        assistance: Assistance::Unassisted,
+        equipment: &[],
+        muscles: &[
+            (MuscleID::ErectorSpinae, Stimulus::PRIMARY),
+            (MuscleID::Glutes, Stimulus::SECONDARY),
+        ],
+        stretch: &[],
+        category: Category::Strength,
+        variants: &[ExerciseVariant {
+            name: "Arch Up",
+            aliases: &["Superman"],
+            force: Some(Force::Pull),
             ..ExerciseVariant::default()
         }],
     },
@@ -289,6 +320,39 @@ const EXERCISE_VARIANTS: [BaseExercise; 118] = [
         stretch: &[],
         category: Category::Strength,
         variants: &[],
+    },
+    BaseExercise {
+        name: "Back Lever",
+        aliases: &[],
+        force: Force::Static,
+        mechanic: Mechanic::Compound,
+        laterality: Laterality::Bilateral,
+        assistance: Assistance::Unassisted,
+        equipment: &[Equipment::PullUpBar],
+        muscles: &[
+            (MuscleID::Lats, Stimulus::PRIMARY),
+            (MuscleID::Biceps, Stimulus::SECONDARY),
+            (MuscleID::Pecs, Stimulus::SECONDARY),
+            (MuscleID::RearDelts, Stimulus::SECONDARY),
+            (MuscleID::ErectorSpinae, Stimulus::SECONDARY),
+            (MuscleID::Abs, Stimulus::SECONDARY),
+        ],
+        stretch: &[],
+        category: Category::Strength,
+        variants: &[
+            ExerciseVariant {
+                name: "Advanced Tuck Back Lever",
+                ..ExerciseVariant::default()
+            },
+            ExerciseVariant {
+                name: "Straddle Back Lever",
+                ..ExerciseVariant::default()
+            },
+            ExerciseVariant {
+                name: "Tuck Back Lever",
+                ..ExerciseVariant::default()
+            },
+        ],
     },
     BaseExercise {
         name: "Band Pull Apart",
@@ -415,6 +479,11 @@ const EXERCISE_VARIANTS: [BaseExercise; 118] = [
                 ..ExerciseVariant::default()
             },
             ExerciseVariant {
+                name: "Bodyweight Curl",
+                aliases: &["Bodyweight Biceps Curl"],
+                ..ExerciseVariant::default()
+            },
+            ExerciseVariant {
                 name: "Cable Curl",
                 equipment: Some(&[Equipment::Cable]),
                 ..ExerciseVariant::default()
@@ -469,6 +538,12 @@ const EXERCISE_VARIANTS: [BaseExercise; 118] = [
             ExerciseVariant {
                 name: "Machine Preacher Curl",
                 equipment: Some(&[Equipment::Machine]),
+                ..ExerciseVariant::default()
+            },
+            ExerciseVariant {
+                name: "Ring Curl",
+                aliases: &["Ring Biceps Curl"],
+                equipment: Some(&[Equipment::GymnasticRings]),
                 ..ExerciseVariant::default()
             },
         ],
@@ -587,13 +662,20 @@ const EXERCISE_VARIANTS: [BaseExercise; 118] = [
             ExerciseVariant {
                 name: "Kettlebell Single-Leg Romanian Deadlift",
                 aliases: &[
-                    "Single-Leg Romanian Deadlift",
                     "Kettlebell Single-Leg Deadlift",
                     "Kettlebell Single-Leg RDL",
-                    "Single-Leg RDL",
                 ],
                 laterality: Some(Laterality::Unilateral),
                 equipment: Some(&[Equipment::Kettlebell]),
+                muscles: Some(HINGE_MUSCLES),
+                stretch: Some(&[(MuscleID::Hamstrings, Stimulus::PRIMARY)]),
+                ..ExerciseVariant::default()
+            },
+            ExerciseVariant {
+                name: "Single-Leg Romanian Deadlift",
+                aliases: &["Single-Leg Deadlift", "Single-Leg RDL"],
+                laterality: Some(Laterality::Unilateral),
+                equipment: Some(&[]),
                 muscles: Some(HINGE_MUSCLES),
                 stretch: Some(&[(MuscleID::Hamstrings, Stimulus::PRIMARY)]),
                 ..ExerciseVariant::default()
@@ -675,11 +757,19 @@ const EXERCISE_VARIANTS: [BaseExercise; 118] = [
         ],
         stretch: &[],
         category: Category::Strength,
-        variants: &[ExerciseVariant {
-            name: "Machine Hip Thrust",
-            equipment: Some(&[Equipment::Machine]),
-            ..ExerciseVariant::default()
-        }],
+        variants: &[
+            ExerciseVariant {
+                name: "Machine Hip Thrust",
+                equipment: Some(&[Equipment::Machine]),
+                ..ExerciseVariant::default()
+            },
+            ExerciseVariant {
+                name: "Single-Leg Hip Thrust",
+                laterality: Some(Laterality::Unilateral),
+                equipment: Some(&[]),
+                ..ExerciseVariant::default()
+            },
+        ],
     },
     BaseExercise {
         name: "Barbell Overhead Triceps Extension",
@@ -886,8 +976,17 @@ const EXERCISE_VARIANTS: [BaseExercise; 118] = [
                 ..ExerciseVariant::default()
             },
             ExerciseVariant {
+                name: "Bodyweight Triceps Extension",
+                ..ExerciseVariant::default()
+            },
+            ExerciseVariant {
                 name: "Dumbbell Skull Crusher",
                 equipment: Some(&[Equipment::Dumbbell]),
+                ..ExerciseVariant::default()
+            },
+            ExerciseVariant {
+                name: "Ring Triceps Extension",
+                equipment: Some(&[Equipment::GymnasticRings]),
                 ..ExerciseVariant::default()
             },
         ],
@@ -1003,7 +1102,12 @@ const EXERCISE_VARIANTS: [BaseExercise; 118] = [
         ],
         stretch: &[],
         category: Category::Strength,
-        variants: &[],
+        variants: &[ExerciseVariant {
+            name: "Ring Face Pull",
+            aliases: &["Ring Rear Delt Row"],
+            equipment: Some(&[Equipment::GymnasticRings]),
+            ..ExerciseVariant::default()
+        }],
     },
     BaseExercise {
         name: "Cable Row",
@@ -1199,6 +1303,25 @@ const EXERCISE_VARIANTS: [BaseExercise; 118] = [
         variants: &[],
     },
     BaseExercise {
+        name: "Crow Pose",
+        aliases: &[],
+        force: Force::Static,
+        mechanic: Mechanic::Compound,
+        laterality: Laterality::Bilateral,
+        assistance: Assistance::Unassisted,
+        equipment: &[],
+        muscles: &[
+            (MuscleID::Triceps, Stimulus::PRIMARY),
+            (MuscleID::Abs, Stimulus::PRIMARY),
+            (MuscleID::FrontDelts, Stimulus::SECONDARY),
+            (MuscleID::Forearms, Stimulus::SECONDARY),
+            (MuscleID::HipFlexors, Stimulus::SECONDARY),
+        ],
+        stretch: &[],
+        category: Category::Skill,
+        variants: &[],
+    },
+    BaseExercise {
         name: "Crunch",
         aliases: &[],
         force: Force::Pull,
@@ -1261,7 +1384,17 @@ const EXERCISE_VARIANTS: [BaseExercise; 118] = [
             (MuscleID::Pecs, Stimulus::SECONDARY),
         ],
         category: Category::Flexibility,
-        variants: &[],
+        variants: &[ExerciseVariant {
+            name: "One-Arm Hang",
+            aliases: &["One-Arm Dead Hang"],
+            muscles: Some(&[
+                (MuscleID::Forearms, Stimulus::PRIMARY),
+                (MuscleID::Lats, Stimulus::SECONDARY),
+            ]),
+            laterality: Some(Laterality::Unilateral),
+            category: Some(Category::Strength),
+            ..ExerciseVariant::default()
+        }],
     },
     BaseExercise {
         name: "Deep Squat Hold",
@@ -1364,6 +1497,23 @@ const EXERCISE_VARIANTS: [BaseExercise; 118] = [
         variants: &[],
     },
     BaseExercise {
+        name: "Dragon Flag",
+        aliases: &[],
+        force: Force::Pull,
+        mechanic: Mechanic::Isolation,
+        laterality: Laterality::Bilateral,
+        assistance: Assistance::Unassisted,
+        equipment: &[],
+        muscles: &[
+            (MuscleID::Abs, Stimulus::PRIMARY),
+            (MuscleID::HipFlexors, Stimulus::SECONDARY),
+            (MuscleID::Lats, Stimulus::SECONDARY),
+        ],
+        stretch: &[],
+        category: Category::Strength,
+        variants: &[],
+    },
+    BaseExercise {
         name: "Dumbbell Farmer's Walk",
         aliases: &["Farmer's Walk", "Farmer's Carry"],
         force: Force::Static,
@@ -1419,6 +1569,12 @@ const EXERCISE_VARIANTS: [BaseExercise; 118] = [
                 aliases: &["Pec Deck", "Machine Flye"],
                 equipment: Some(&[Equipment::Machine]),
                 stretch: Some(&[(MuscleID::Pecs, Stimulus::SECONDARY)]),
+                ..ExerciseVariant::default()
+            },
+            ExerciseVariant {
+                name: "Ring Fly",
+                aliases: &["Ring Flye"],
+                equipment: Some(&[Equipment::GymnasticRings]),
                 ..ExerciseVariant::default()
             },
         ],
@@ -1523,6 +1679,12 @@ const EXERCISE_VARIANTS: [BaseExercise; 118] = [
                 equipment: Some(&[Equipment::Machine]),
                 ..ExerciseVariant::default()
             },
+            ExerciseVariant {
+                name: "Ring Reverse Fly",
+                aliases: &["Reverse Ring Fly"],
+                equipment: Some(&[Equipment::GymnasticRings]),
+                ..ExerciseVariant::default()
+            },
         ],
     },
     BaseExercise {
@@ -1560,6 +1722,25 @@ const EXERCISE_VARIANTS: [BaseExercise; 118] = [
         }],
     },
     BaseExercise {
+        name: "Elbow Lever",
+        aliases: &[],
+        force: Force::Static,
+        mechanic: Mechanic::Compound,
+        laterality: Laterality::Bilateral,
+        assistance: Assistance::Unassisted,
+        equipment: &[],
+        muscles: &[
+            (MuscleID::Abs, Stimulus::PRIMARY),
+            (MuscleID::Forearms, Stimulus::PRIMARY),
+            (MuscleID::Triceps, Stimulus::SECONDARY),
+            (MuscleID::FrontDelts, Stimulus::SECONDARY),
+            (MuscleID::ErectorSpinae, Stimulus::SECONDARY),
+        ],
+        stretch: &[],
+        category: Category::Skill,
+        variants: &[],
+    },
+    BaseExercise {
         name: "Figure-Four Stretch",
         aliases: &["Figure 4 Stretch"],
         force: Force::Static,
@@ -1587,6 +1768,38 @@ const EXERCISE_VARIANTS: [BaseExercise; 118] = [
         stretch: &[(MuscleID::Adductors, Stimulus::PRIMARY)],
         category: Category::Flexibility,
         variants: &[],
+    },
+    BaseExercise {
+        name: "Front Lever",
+        aliases: &[],
+        force: Force::Static,
+        mechanic: Mechanic::Compound,
+        laterality: Laterality::Bilateral,
+        assistance: Assistance::Unassisted,
+        equipment: &[Equipment::PullUpBar],
+        muscles: &[
+            (MuscleID::Lats, Stimulus::PRIMARY),
+            (MuscleID::Abs, Stimulus::PRIMARY),
+            (MuscleID::RearDelts, Stimulus::SECONDARY),
+            (MuscleID::Traps, Stimulus::SECONDARY),
+            (MuscleID::Biceps, Stimulus::SECONDARY),
+        ],
+        stretch: &[],
+        category: Category::Strength,
+        variants: &[
+            ExerciseVariant {
+                name: "Advanced Tuck Front Lever",
+                ..ExerciseVariant::default()
+            },
+            ExerciseVariant {
+                name: "Straddle Front Lever",
+                ..ExerciseVariant::default()
+            },
+            ExerciseVariant {
+                name: "Tuck Front Lever",
+                ..ExerciseVariant::default()
+            },
+        ],
     },
     BaseExercise {
         name: "Front Split",
@@ -1660,6 +1873,41 @@ const EXERCISE_VARIANTS: [BaseExercise; 118] = [
         variants: &[],
     },
     BaseExercise {
+        name: "Handstand",
+        aliases: &[],
+        force: Force::Static,
+        mechanic: Mechanic::Compound,
+        laterality: Laterality::Bilateral,
+        assistance: Assistance::Unassisted,
+        equipment: &[],
+        muscles: &[
+            (MuscleID::FrontDelts, Stimulus::PRIMARY),
+            (MuscleID::SideDelts, Stimulus::SECONDARY),
+            (MuscleID::Traps, Stimulus::SECONDARY),
+            (MuscleID::Triceps, Stimulus::SECONDARY),
+            (MuscleID::Forearms, Stimulus::SECONDARY),
+            (MuscleID::Abs, Stimulus::SECONDARY),
+        ],
+        stretch: &[],
+        category: Category::Skill,
+        variants: &[
+            ExerciseVariant {
+                name: "Chest-to-Wall Handstand",
+                ..ExerciseVariant::default()
+            },
+            ExerciseVariant {
+                name: "Wall Handstand",
+                ..ExerciseVariant::default()
+            },
+            ExerciseVariant {
+                name: "Wall Walk",
+                force: Some(Force::Push),
+                category: Some(Category::Strength),
+                ..ExerciseVariant::default()
+            },
+        ],
+    },
+    BaseExercise {
         name: "Handstand Push Up",
         aliases: &["HSPU"],
         force: Force::Push,
@@ -1704,6 +1952,10 @@ const EXERCISE_VARIANTS: [BaseExercise; 118] = [
                 equipment: Some(&[]),
                 ..ExerciseVariant::default()
             },
+            ExerciseVariant {
+                name: "Toes to Bar",
+                ..ExerciseVariant::default()
+            },
         ],
     },
     BaseExercise {
@@ -1737,6 +1989,34 @@ const EXERCISE_VARIANTS: [BaseExercise; 118] = [
         stretch: &[(MuscleID::Adductors, Stimulus::PRIMARY)],
         category: Category::Flexibility,
         variants: &[],
+    },
+    BaseExercise {
+        name: "Human Flag",
+        aliases: &[],
+        force: Force::Static,
+        mechanic: Mechanic::Compound,
+        laterality: Laterality::Unilateral,
+        assistance: Assistance::Unassisted,
+        equipment: &[],
+        muscles: &[
+            (MuscleID::Lats, Stimulus::PRIMARY),
+            (MuscleID::SideDelts, Stimulus::PRIMARY),
+            (MuscleID::Abs, Stimulus::PRIMARY),
+            (MuscleID::Triceps, Stimulus::SECONDARY),
+            (MuscleID::Traps, Stimulus::SECONDARY),
+        ],
+        stretch: &[],
+        category: Category::Strength,
+        variants: &[
+            ExerciseVariant {
+                name: "Straddle Human Flag",
+                ..ExerciseVariant::default()
+            },
+            ExerciseVariant {
+                name: "Tuck Human Flag",
+                ..ExerciseVariant::default()
+            },
+        ],
     },
     BaseExercise {
         name: "Inverted Row",
@@ -1845,7 +2125,16 @@ const EXERCISE_VARIANTS: [BaseExercise; 118] = [
         ],
         stretch: &[],
         category: Category::Strength,
-        variants: &[],
+        variants: &[
+            ExerciseVariant {
+                name: "Tuck L-Sit",
+                ..ExerciseVariant::default()
+            },
+            ExerciseVariant {
+                name: "V-Sit",
+                ..ExerciseVariant::default()
+            },
+        ],
     },
     BaseExercise {
         name: "Lat Pulldown",
@@ -2063,6 +2352,13 @@ const EXERCISE_VARIANTS: [BaseExercise; 118] = [
                 equipment: Some(&[Equipment::Cable]),
                 ..ExerciseVariant::default()
             },
+            ExerciseVariant {
+                name: "Side-Lying Hip Abduction",
+                aliases: &["Abductor Leg Raise", "Side-Lying Leg Raise"],
+                laterality: Some(Laterality::Unilateral),
+                equipment: Some(&[]),
+                ..ExerciseVariant::default()
+            },
         ],
     },
     BaseExercise {
@@ -2114,8 +2410,20 @@ const EXERCISE_VARIANTS: [BaseExercise; 118] = [
                 ..ExerciseVariant::default()
             },
             ExerciseVariant {
+                name: "Calf Raise",
+                aliases: &["Bodyweight Calf Raise"],
+                equipment: Some(&[]),
+                ..ExerciseVariant::default()
+            },
+            ExerciseVariant {
                 name: "Machine Seated Calf Raise",
                 aliases: &["Seated Calf Raise"],
+                ..ExerciseVariant::default()
+            },
+            ExerciseVariant {
+                name: "Single-Leg Calf Raise",
+                laterality: Some(Laterality::Unilateral),
+                equipment: Some(&[]),
                 ..ExerciseVariant::default()
             },
         ],
@@ -2180,6 +2488,30 @@ const EXERCISE_VARIANTS: [BaseExercise; 118] = [
                 ..ExerciseVariant::default()
             },
         ],
+    },
+    BaseExercise {
+        name: "Muscle Up",
+        aliases: &[],
+        force: Force::Pull,
+        mechanic: Mechanic::Compound,
+        laterality: Laterality::Bilateral,
+        assistance: Assistance::Unassisted,
+        equipment: &[Equipment::PullUpBar],
+        muscles: &[
+            (MuscleID::Lats, Stimulus::PRIMARY),
+            (MuscleID::Triceps, Stimulus::PRIMARY),
+            (MuscleID::Pecs, Stimulus::SECONDARY),
+            (MuscleID::Biceps, Stimulus::SECONDARY),
+            (MuscleID::FrontDelts, Stimulus::SECONDARY),
+            (MuscleID::Traps, Stimulus::SECONDARY),
+        ],
+        stretch: &[],
+        category: Category::Strength,
+        variants: &[ExerciseVariant {
+            name: "Ring Muscle Up",
+            equipment: Some(&[Equipment::GymnasticRings]),
+            ..ExerciseVariant::default()
+        }],
     },
     BaseExercise {
         name: "Neck Flexion Stretch",
@@ -2411,6 +2743,57 @@ const EXERCISE_VARIANTS: [BaseExercise; 118] = [
         }],
     },
     BaseExercise {
+        name: "Pistol Squat",
+        aliases: &[],
+        force: Force::Push,
+        mechanic: Mechanic::Compound,
+        laterality: Laterality::Unilateral,
+        assistance: Assistance::Unassisted,
+        equipment: &[],
+        muscles: &[
+            (MuscleID::Quads, Stimulus::PRIMARY),
+            (MuscleID::Glutes, Stimulus::PRIMARY),
+            (MuscleID::Adductors, Stimulus::SECONDARY),
+            (MuscleID::Calves, Stimulus::SECONDARY),
+        ],
+        stretch: &[],
+        category: Category::Strength,
+        variants: &[ExerciseVariant {
+            name: "Shrimp Squat",
+            ..ExerciseVariant::default()
+        }],
+    },
+    BaseExercise {
+        name: "Planche",
+        aliases: &[],
+        force: Force::Static,
+        mechanic: Mechanic::Compound,
+        laterality: Laterality::Bilateral,
+        assistance: Assistance::Unassisted,
+        equipment: &[],
+        muscles: PLANCHE_MUSCLES,
+        stretch: &[],
+        category: Category::Strength,
+        variants: &[
+            ExerciseVariant {
+                name: "Advanced Tuck Planche",
+                ..ExerciseVariant::default()
+            },
+            ExerciseVariant {
+                name: "Planche Lean",
+                ..ExerciseVariant::default()
+            },
+            ExerciseVariant {
+                name: "Straddle Planche",
+                ..ExerciseVariant::default()
+            },
+            ExerciseVariant {
+                name: "Tuck Planche",
+                ..ExerciseVariant::default()
+            },
+        ],
+    },
+    BaseExercise {
         name: "Plank",
         aliases: &[],
         force: Force::Static,
@@ -2446,6 +2829,11 @@ const EXERCISE_VARIANTS: [BaseExercise; 118] = [
         category: Category::Strength,
         variants: &[
             ExerciseVariant {
+                name: "Archer Pull Up",
+                laterality: Some(Laterality::Unilateral),
+                ..ExerciseVariant::default()
+            },
+            ExerciseVariant {
                 name: "Chin Up",
                 aliases: &["Chinup"],
                 muscles: Some(&[
@@ -2465,6 +2853,15 @@ const EXERCISE_VARIANTS: [BaseExercise; 118] = [
             ExerciseVariant {
                 name: "Ring Pull Up",
                 equipment: Some(&[Equipment::GymnasticRings]),
+                ..ExerciseVariant::default()
+            },
+            ExerciseVariant {
+                name: "Scapular Pull Up",
+                mechanic: Some(Mechanic::Isolation),
+                muscles: Some(&[
+                    (MuscleID::Traps, Stimulus::PRIMARY),
+                    (MuscleID::Lats, Stimulus::SECONDARY),
+                ]),
                 ..ExerciseVariant::default()
             },
         ],
@@ -2513,6 +2910,10 @@ const EXERCISE_VARIANTS: [BaseExercise; 118] = [
                 ..ExerciseVariant::default()
             },
             ExerciseVariant {
+                name: "Deficit Push Up",
+                ..ExerciseVariant::default()
+            },
+            ExerciseVariant {
                 name: "Diamond Push Up",
                 muscles: Some(&[
                     (MuscleID::Pecs, Stimulus::PRIMARY),
@@ -2533,6 +2934,11 @@ const EXERCISE_VARIANTS: [BaseExercise; 118] = [
             ExerciseVariant {
                 name: "One-Arm Push Up",
                 laterality: Some(Laterality::Unilateral),
+                ..ExerciseVariant::default()
+            },
+            ExerciseVariant {
+                name: "Pseudo Planche Push Up",
+                muscles: Some(PLANCHE_MUSCLES),
                 ..ExerciseVariant::default()
             },
             ExerciseVariant {
@@ -2659,6 +3065,22 @@ const EXERCISE_VARIANTS: [BaseExercise; 118] = [
             (MuscleID::Hamstrings, Stimulus::SECONDARY),
         ],
         category: Category::Flexibility,
+        variants: &[],
+    },
+    BaseExercise {
+        name: "Sissy Squat",
+        aliases: &[],
+        force: Force::Push,
+        mechanic: Mechanic::Isolation,
+        laterality: Laterality::Bilateral,
+        assistance: Assistance::Unassisted,
+        equipment: &[],
+        muscles: &[(MuscleID::Quads, Stimulus::PRIMARY)],
+        stretch: &[
+            (MuscleID::Quads, Stimulus::PRIMARY),
+            (MuscleID::HipFlexors, Stimulus::SECONDARY),
+        ],
+        category: Category::Strength,
         variants: &[],
     },
     BaseExercise {
@@ -2994,6 +3416,28 @@ const EXERCISE_VARIANTS: [BaseExercise; 118] = [
                 ..ExerciseVariant::default()
             },
         ],
+    },
+    BaseExercise {
+        name: "Support Hold",
+        aliases: &[],
+        force: Force::Static,
+        mechanic: Mechanic::Compound,
+        laterality: Laterality::Bilateral,
+        assistance: Assistance::Unassisted,
+        equipment: &[Equipment::ParallelBars],
+        muscles: &[
+            (MuscleID::Triceps, Stimulus::PRIMARY),
+            (MuscleID::FrontDelts, Stimulus::SECONDARY),
+            (MuscleID::Pecs, Stimulus::SECONDARY),
+            (MuscleID::Traps, Stimulus::SECONDARY),
+        ],
+        stretch: &[],
+        category: Category::Strength,
+        variants: &[ExerciseVariant {
+            name: "Ring Support Hold",
+            equipment: Some(&[Equipment::GymnasticRings]),
+            ..ExerciseVariant::default()
+        }],
     },
     BaseExercise {
         name: "Thread the Needle",

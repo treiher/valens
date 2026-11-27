@@ -1936,7 +1936,7 @@ mod tests {
     #[case("Pull-Up (weighted)", Some(("Pull Up", CatalogMatch::Prefix)))]
     #[case("Close Grip Bench Press", Some(("Barbell Close-Grip Bench Press", CatalogMatch::Alias)))]
     #[case("Front Squat", Some(("Barbell Front Squat", CatalogMatch::Alias)))]
-    #[case("Pistol Squat", None)]
+    #[case("Sumo Squat", None)]
     #[case("Push Ups", Some(("Push Up", CatalogMatch::Exact)))]
     #[case("Squats", Some(("Squat", CatalogMatch::Exact)))]
     #[case("Squat Jumps", Some(("Squat Jump", CatalogMatch::Exact)))]
@@ -2778,7 +2778,7 @@ mod tests {
     )]
     #[case::muscle_at_other_level(
         ExerciseFilter { muscles: [Some((MuscleID::Lats, StimulusLevel::Primary)), Some((MuscleID::Traps, StimulusLevel::Secondary))].into(), ..ExerciseFilter::default() },
-        Some("Band-Assisted Pull Up")
+        Some("Advanced Tuck Front Lever")
     )]
     #[case::muscle_at_both_levels(
         ExerciseFilter { muscles: [Some((MuscleID::Lats, StimulusLevel::Primary)), Some((MuscleID::Lats, StimulusLevel::Secondary))].into(), ..ExerciseFilter::default() },

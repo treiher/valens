@@ -259,7 +259,7 @@ class Exercise(Base):
         CheckConstraint(column("assistance") >= 1, name="assistance_ge_1"),
         CheckConstraint(column("assistance") <= 2, name="assistance_le_2"),
         CheckConstraint(column("category") >= 1, name="category_ge_1"),
-        CheckConstraint(column("category") <= 3, name="category_le_3"),
+        CheckConstraint(column("category") <= 4, name="category_le_4"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)

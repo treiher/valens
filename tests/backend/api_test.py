@@ -108,6 +108,7 @@ INVALID_EXERCISE_PROPERTIES: list[dict[str, object]] = [
     {"equipment": [14]},
     {"equipment": [True]},
     {"category": 0},
+    {"category": 5},
 ]
 
 INVALID_ROUTINE_ACTIVITY_FIELDS: list[dict[str, object]] = [
@@ -2828,6 +2829,22 @@ def test_create_exercise_with_stretch(client: Client) -> None:
         ],
         **UNSET_EXERCISE_PROPERTIES,
         "category": 3,
+    }
+
+    resp = client.post("/api/exercises", json=data)
+
+    assert resp.status_code == HTTPStatus.CREATED
+    assert resp.json == {"id": 8, **data}
+
+
+def test_create_exercise_with_skill_category(client: Client) -> None:
+    tests.utils.init_db_data()
+    assert create_session(client).status_code == HTTPStatus.OK
+    data = {
+        "name": "Handstand",
+        "muscles": [{"muscle_id": 31, "stimulus": 100, "stretch": 0}],
+        **UNSET_EXERCISE_PROPERTIES,
+        "category": 4,
     }
 
     resp = client.post("/api/exercises", json=data)

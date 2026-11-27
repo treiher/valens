@@ -21,7 +21,7 @@ ASSISTANCE_IDS = frozenset({1, 2})
 EQUIPMENT_IDS = frozenset({1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13})
 
 # Mirrors `Category` in `crates/domain/src/exercise.rs`
-CATEGORY_IDS = frozenset({1, 2, 3})
+CATEGORY_IDS = frozenset({1, 2, 3, 4})
 
 # Mirrors `height` in `crates/domain/src/user.rs`
 HEIGHT_MIN = 1

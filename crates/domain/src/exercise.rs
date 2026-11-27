@@ -1271,14 +1271,16 @@ pub enum Category {
     Strength = 1,
     Plyometrics = 2,
     Flexibility = 3,
+    Skill = 4,
 }
 
 impl Property for Category {
     fn iter() -> Iter<'static, Category> {
-        static CATEGORY: [Category; 3] = [
+        static CATEGORY: [Category; 4] = [
             Category::Strength,
             Category::Plyometrics,
             Category::Flexibility,
+            Category::Skill,
         ];
         CATEGORY.iter()
     }
@@ -1288,6 +1290,7 @@ impl Property for Category {
             Category::Strength => "Strength",
             Category::Plyometrics => "Plyometrics",
             Category::Flexibility => "Flexibility",
+            Category::Skill => "Skill",
         }
     }
 }

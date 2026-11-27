@@ -453,6 +453,49 @@ def test_downgrade_removes_alternating_sides(tmp_path: Path) -> None:
         ).fetchall() == [(1, "routines", 3), (1, "workouts", 1)]
 
 
+SKILL_DATA = """
+INSERT INTO user (id, name, sex, role)
+    VALUES (1, 'Alice', 'FEMALE', 'USER'), (2, 'Bob', 'MALE', 'USER');
+INSERT INTO exercise (id, user_id, name, category)
+    VALUES (1, 1, 'Handstand', 4), (2, 2, 'Squat', 1);
+INSERT INTO data_version (user_id, collection, version)
+    VALUES (1, 'exercises', 2), (2, 'exercises', 5);
+"""
+
+
+def test_downgrade_removes_skill_category(tmp_path: Path) -> None:
+    cfg = Config("alembic.ini")
+    test_db = tmp_path / "test.db"
+    app.config["DATABASE"] = f"sqlite:///{test_db}"
+
+    with closing(sqlite3.connect(test_db)) as connection:
+        connection.executescript(BASE_SCHEMA.read_text(encoding="utf-8"))
+        connection.commit()
+
+        with app.app_context():
+            upgrade(cfg, "0821cc3d9168")
+
+        connection.executescript(SKILL_DATA)
+        connection.commit()
+
+        with app.app_context():
+            downgrade(cfg, "e062925203fd")
+
+        assert connection.execute("SELECT id, category FROM exercise ORDER BY id").fetchall() == [
+            (1, None),
+            (2, 1),
+        ]
+        assert connection.execute(
+            "SELECT user_id, version FROM data_version WHERE collection = 'exercises'"
+            " ORDER BY user_id"
+        ).fetchall() == [(1, 3), (2, 5)]
+
+        with pytest.raises(sqlite3.IntegrityError):
+            connection.execute(
+                "INSERT INTO exercise (id, user_id, name, category) VALUES (3, 1, 'Planche', 4)"
+            )
+
+
 def test_completeness(tmp_path: Path) -> None:
     """Ensure that all constraints defined in the model are added during the upgrade."""
     # Based on alembic-autogen-check (https://github.com/4Catalyzer/alembic-autogen-check)

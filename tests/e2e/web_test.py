@@ -1243,6 +1243,170 @@ def test_training_session_recent_session_values(page: Page) -> None:
     assert p.get_form()[0] == (recent_sets[0][1].reps, None, None, None)
 
 
+def start_routine_session(page: Page, routine: models.Routine) -> TrainingSessionPage:
+    training_sessions = TrainingSessionsPage(page)
+    training_sessions.goto()
+    training_sessions.add_training_session(routine.name)
+    p = TrainingSessionPage(page, 0)
+    p.expect_page()
+    return p
+
+
+def test_training_session_steppers_follow_the_focus(page: Page) -> None:
+    workout = USER.workouts[-1]
+
+    login(page)
+    p = TrainingSessionPage(page, workout.id)
+    p.goto()
+    p.edit()
+    p.set_form_text(0, ("5",))
+    p.blur_field(0, "Reps")
+
+    p.expect_steppers(0, "Reps", visible=False)
+    p.focus_field(0, "Reps")
+    p.expect_steppers(0, "Reps", visible=True)
+    p.expect_steppers(0, "Weight (kg)", visible=False)
+
+    p.step(0, "Reps", "up")
+    p.step(0, "Reps", "up")
+
+    p.expect_field_focused(0, "Reps")
+    p.expect_steppers(0, "Reps", visible=True)
+    assert p.get_form_text(0)[0] == "7"
+
+    p.blur_field(0, "Reps")
+    p.expect_steppers(0, "Reps", visible=False)
+
+    p.focus_field(0, "Weight (kg)")
+    p.expect_steppers(0, "Weight (kg)", visible=False)
+
+
+def test_training_session_down_stepper_of_an_empty_field_is_disabled(page: Page) -> None:
+    workout = USER.workouts[-1]
+
+    login(page)
+    p = TrainingSessionPage(page, workout.id)
+    p.goto()
+    p.edit()
+    p.set_form_text(0, ("", "", "", ""))
+    p.focus_field(0, "RPE")
+
+    p.expect_stepper_disabled(0, "RPE", "down", disabled=True)
+    p.expect_stepper_disabled(0, "RPE", "up", disabled=False)
+
+    p.tap_disabled_stepper(0, "RPE", "down")
+
+    p.expect_field_focused(0, "RPE")
+    p.expect_steppers(0, "RPE", visible=True)
+    assert p.get_form_text(0)[3] == ""
+
+
+def test_training_session_down_stepper_in_another_section_takes_a_tap(page: Page) -> None:
+    login(page)
+    p = start_routine_session(page, USER.routines[0])
+
+    # The sets of the later sections are dimmed while the first set is current
+    p.set_form_text(3, ("5",))
+    p.focus_field(3, "Reps")
+    p.step(3, "Reps", "down")
+
+    assert p.get_form_text(3)[0] == "4"
+
+
+def test_training_session_up_stepper_adjoins_the_field_with_scroll_snapping(page: Page) -> None:
+    login(page)
+
+    settings = SettingsDialog(page)
+    settings.open()
+    settings.enable_scroll_snapping()
+    settings.close()
+
+    p = start_routine_session(page, USER.routines[0])
+    p.focus_field(0, "Reps")
+
+    assert abs(p.get_up_stepper_gap(0, "Reps")) < 1
+
+
+def test_training_session_steppers_keep_the_height_of_the_set(page: Page) -> None:
+    login(page)
+    p = start_routine_session(page, USER.routines[0])
+    height = p.get_set_row_height(0)
+
+    p.focus_field(0, "Reps")
+    p.expect_steppers(0, "Reps", visible=True)
+
+    assert p.get_set_row_height(0) == height
+
+
+def test_training_session_tab_skips_the_steppers(page: Page) -> None:
+    workout = USER.workouts[-1]
+
+    login(page)
+    p = TrainingSessionPage(page, workout.id)
+    p.goto()
+    p.edit()
+    p.focus_field(0, "Reps")
+    p.expect_steppers(0, "Reps", visible=True)
+
+    p.press_tab_in_field(0, "Reps")
+
+    p.expect_field_focused(0, "Time (s)")
+
+
+def test_training_session_countdown_stepped_to_empty_shows_no_steppers(page: Page) -> None:
+    routine = USER.routines[1]
+
+    login(page)
+
+    r = RoutinePage(page, routine.id)
+    r.goto()
+    r.set_automatic(0, 0, automatic=False)
+    r.set_reps(0, 0, "2")
+    r.set_tempo(0, 0, "1")
+    r.set_recording(0, 0)
+    r.wait_until_idle()
+
+    p = start_routine_session(page, routine)
+    p.expect_countdown()
+
+    # The target fills the fields, of which only the reps keep a value
+    p.insert_set_value()
+    p.set_form_text(0, ("1", "", "", ""))
+    p.focus_field(0, "Reps")
+    p.step(0, "Reps", "down")
+
+    p.expect_countdown()
+
+    p.insert_set_value()
+
+    p.expect_steppers(0, "Reps", visible=False)
+
+
+def test_training_session_step_a_value_of_a_recent_session(page: Page) -> None:
+    workout = USER.workouts[-1]
+
+    login(page)
+    p = TrainingSessionPage(page, workout.id)
+    p.goto()
+    p.edit()
+
+    p.set_form_text(0, ("", "", "", ""))
+    p.expand_set_history()
+    p.insert_set_history_value(0, 1)
+    inserted = p.get_form()[0][0]
+    assert inserted is not None
+
+    p.focus_field(0, "Reps")
+    p.step(0, "Reps", "up")
+    p.activate_set_action(0)
+    p.wait_until_idle()
+
+    p.reload()
+    p.view()
+
+    assert p.get_sets()[0][0] == inserted + 1
+
+
 def test_training_session_unsaved_changes_stay(page: Page) -> None:
     workout = USER.workouts[-1]
     new_values = (1, 2, 3, 4)

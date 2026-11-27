@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Automatic start of the tempo bar of a set with input fields
     - Countdown of a set with repetitions started by a tap
     - Tempo bar and input fields of a hold that is not counted down
+    - Up and down buttons around a focused reps or RPE field, stepping its value by one repetition or 0.5
 - Schedule page:
     - Showing and copying of the schedule with its routines as text
     - Importing of the schedule and its routines from text, with a preview of the week, of the routines replaced or copied under a new name and of the unknown exercises

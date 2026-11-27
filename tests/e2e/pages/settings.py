@@ -32,6 +32,9 @@ class SettingsDialog(BaseDialog):
             self.dialog.root.get_by_text("To enable notifications, open the site settings")
         ).to_be_visible()
 
+    def enable_scroll_snapping(self) -> None:
+        self.dialog.root.get_by_test_id("settings-scroll-snapping").click()
+
     def disable_rpe(self) -> None:
         self.dialog.root.get_by_test_id("settings-rpe").click()
 

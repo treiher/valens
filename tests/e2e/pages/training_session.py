@@ -157,6 +157,70 @@ class TrainingSessionPage(BasePage):
     def set_action(self, index: int) -> Locator:
         return self.set_row(index).get_by_test_id("set-action")
 
+    def field(self, index: int, label: str) -> Locator:
+        """Return the input field labeled `label` of the set at `index`."""
+        return self.set_row(index).get_by_label(label, exact=True)
+
+    def focus_field(self, index: int, label: str) -> None:
+        self.field(index, label).focus()
+
+    def blur_field(self, index: int, label: str) -> None:
+        self.field(index, label).blur()
+
+    def press_tab_in_field(self, index: int, label: str) -> None:
+        self.field(index, label).press("Tab")
+
+    def expect_field_focused(self, index: int, label: str) -> None:
+        expect(self.field(index, label)).to_be_focused()
+
+    def stepper(self, index: int, label: str, direction: Literal["up", "down"]) -> Locator:
+        """Return the up or down button of the field labeled `label` of the set at `index`."""
+        cell = self.field(index, label).locator("xpath=ancestor::td[1]")
+        return cell.get_by_test_id(f"step-{direction}")
+
+    def step(self, index: int, label: str, direction: Literal["up", "down"]) -> None:
+        self.stepper(index, label, direction).click()
+
+    def tap_disabled_stepper(
+        self, index: int, label: str, direction: Literal["up", "down"]
+    ) -> None:
+        # Playwright waits for an element marked by `aria-disabled` to become enabled.
+        self.stepper(index, label, direction).click(force=True)
+
+    def get_up_stepper_gap(self, index: int, label: str) -> float:
+        """Return the distance between the up button of a field and the top of the field."""
+        field = self.field(index, label).bounding_box()
+        stepper = self.stepper(index, label, "up").bounding_box()
+        assert field is not None
+        assert stepper is not None
+        return field["y"] - (stepper["y"] + stepper["height"])
+
+    def get_set_row_height(self, index: int) -> float:
+        box = self.set_row(index).bounding_box()
+        assert box is not None
+        return box["height"]
+
+    def expect_steppers(self, index: int, label: str, *, visible: bool) -> None:
+        for direction in ("up", "down"):
+            stepper = expect(self.stepper(index, label, direction))
+            if visible:
+                stepper.to_be_visible()
+            else:
+                stepper.to_be_hidden()
+
+    def expect_stepper_disabled(
+        self, index: int, label: str, direction: Literal["up", "down"], *, disabled: bool
+    ) -> None:
+        stepper = expect(self.stepper(index, label, direction))
+        if disabled:
+            stepper.to_have_attribute("aria-disabled", "true")
+        else:
+            stepper.not_to_have_attribute("aria-disabled", "true")
+
+    def insert_set_value(self, button_index: int = 0) -> None:
+        """Insert the values of a button below the current set, such as its target."""
+        self.page.get_by_test_id("set-value").nth(button_index).click()
+
     def record_target(self, index: int) -> Locator:
         """Return the value needed for a recent record below a field of the set at `index`."""
         return self.set_row(index).get_by_test_id("record-target")

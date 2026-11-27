@@ -1,5 +1,5 @@
 use std::{
-    cell::RefCell,
+    cell::{Cell, RefCell},
     collections::{BTreeMap, HashMap, HashSet},
     hash::Hash,
     rc::Rc,
@@ -94,6 +94,7 @@ fn TrainingSessionInner(id: domain::TrainingSessionID) -> Element {
     let mut edit = use_signal(|| false);
     let mut progress = use_store(|| Progress::new(id));
     let mut owns_progress = use_signal(|| false);
+    let mut focused_field = use_signal(|| None::<(usize, SteppedField)>);
     let mut resume_attempted = use_signal(|| false);
     // The groups of elements the drop set calculator fills, `None` while it is closed.
     let mut drop_set_target: Signal<Option<Vec<Vec<usize>>>> = use_signal(|| None);
@@ -303,9 +304,18 @@ fn TrainingSessionInner(id: domain::TrainingSessionID) -> Element {
         )
     });
     let mut expanded_history: Signal<HashSet<usize>> = use_signal(HashSet::new);
+    let mut section_offsets = use_signal(Vec::new);
     use_memo(move || {
         if let Some(training_session) = training_session() {
             expanded_history.set(HashSet::new());
+            let offsets = first_element_indices(&training_session.compute_sections());
+            if *section_offsets.peek() != offsets {
+                // The rows are not keyed, so a focused field keeps its place while its element index changes, and the signal would name another field.
+                if focused_field.peek().is_some() {
+                    focused_field.set(None);
+                }
+                section_offsets.set(offsets);
+            }
             let carried = carried_inputs
                 .take()
                 .filter(|carried| carried.elements == training_session.elements)
@@ -665,7 +675,7 @@ fn TrainingSessionInner(id: domain::TrainingSessionID) -> Element {
             let personal_records = personal_records.read();
             rsx! {
                 if edit() {
-                    {view_form(inputs, progress, focus, edit_dialog, exercise_dialog, training_session, &recent_sessions_by_element.read(), &personal_records.record_sets(training_session.id), &record_targets.read(), exercises, settings, cache, element_elements, expanded_history, phase_clock)},
+                    {view_form(inputs, progress, focus, focused_field, edit_dialog, exercise_dialog, training_session, &recent_sessions_by_element.read(), &personal_records.record_sets(training_session.id), &record_targets.read(), exercises, settings, cache, element_elements, expanded_history, phase_clock)},
                 } else {
                     {view_list(edit_dialog, training_session, &personal_records.record_sets(training_session.id), exercises)},
                     {view_muscles(training_session, exercises)}
@@ -938,14 +948,64 @@ impl SetFieldValues {
 
 /// Writes a value into a field as if the user had entered and saved it.
 fn fill_field<T: Default + PartialEq + ToString>(field: &mut FieldValue<T>, value: T) {
-    let input = if value == T::default() {
+    enter_value(field, value);
+    field.orig.clone_from(&field.input);
+}
+
+/// Writes a value into a field as if the user had entered it, leaving the field empty for the
+/// default.
+fn enter_value<T: Default + PartialEq + ToString>(field: &mut FieldValue<T>, value: T) {
+    field.input = if value == T::default() {
         String::new()
     } else {
         value.to_string()
     };
-    field.input.clone_from(&input);
-    field.orig = input;
     field.validated = Ok(value);
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum StepDirection {
+    Up,
+    Down,
+}
+
+/// A set value that a stepper changes by its resolution.
+trait SteppedValue: Copy + Default + PartialEq {
+    /// The value an up step of an empty field yields where nothing is prescribed.
+    fn start() -> Self;
+
+    /// The value one step away in `direction`, or `None` outside the range of the type.
+    fn stepped(self, direction: StepDirection) -> Option<Self>;
+}
+
+impl SteppedValue for domain::Reps {
+    fn start() -> Self {
+        domain::Reps::new(1).unwrap_or_default()
+    }
+
+    fn stepped(self, direction: StepDirection) -> Option<Self> {
+        let reps = u32::from(self);
+        let reps = match direction {
+            StepDirection::Up => reps.checked_add(1)?,
+            StepDirection::Down => reps.checked_sub(1)?,
+        };
+        domain::Reps::new(reps).ok()
+    }
+}
+
+impl SteppedValue for domain::RPE {
+    fn start() -> Self {
+        domain::RPE::SIX
+    }
+
+    fn stepped(self, direction: StepDirection) -> Option<Self> {
+        let rpe = f32::from(self);
+        let rpe = match direction {
+            StepDirection::Up => rpe + 0.5,
+            StepDirection::Down => rpe - 0.5,
+        };
+        domain::RPE::new(rpe).ok()
+    }
 }
 
 /// Keeps a changed input of `previous` in a field rebuilt from a stored value, unless the input is
@@ -1288,6 +1348,7 @@ fn view_form(
     inputs: SetInputs,
     mut progress: Store<Progress>,
     focus: SetFocus,
+    focused_field: Signal<Option<(usize, SteppedField)>>,
     mut edit_dialog: Signal<EditDialog>,
     exercise_dialog: Signal<page::exercises::ExerciseDialog>,
     training_session: &domain::TrainingSession,
@@ -1487,6 +1548,9 @@ fn view_form(
                         (None, _) => None,
                     };
                     let set_record = saved_record(record_sets, element_idx, set_field_values);
+                    // The opacity of a row makes it a stacking context, in which the steppers of its focused field would be painted below the following rows.
+                    let has_focused_field = focused_field.read().is_some_and(|(focused_idx, _)| focused_idx == element_idx);
+                    let (prescribed_reps, prescribed_rpe) = (*target_reps, *target_rpe);
 
                     let history: &[RecentSession] = if show_set_buttons {
                         recent_sessions_by_element.get(&(element_idx, entered_side)).map_or(&[], Vec::as_slice)
@@ -1556,10 +1620,21 @@ fn view_form(
                         None => rsx! {
                             tr {
                                 class: "has-fields",
-                                class: if is_current_section { "" } else { "is-semitransparent" },
+                                class: if is_current_section || has_focused_field { "" } else { "is-semitransparent" },
                                 {set_marker.clone()}
-                                td {
-                                    class: "p-1 has-text-centered",
+                                SteppedCell {
+                                    element_idx,
+                                    field: SteppedField::Reps,
+                                    focused_field,
+                                    can_step_up: step(&set_field_values.reps.validated, StepDirection::Up, prescribed_reps).is_some(),
+                                    can_step_down: step(&set_field_values.reps.validated, StepDirection::Down, prescribed_reps).is_some(),
+                                    on_step: move |direction| {
+                                        if let Some(set_field_values) = field_values.write().get_mut(&element_idx)
+                                            && let Some(reps) = step(&set_field_values.reps.validated, direction, prescribed_reps)
+                                        {
+                                            enter_value(&mut set_field_values.reps, reps);
+                                        }
+                                    },
                                     InputField {
                                         inputmode: "numeric",
                                         "aria-label": "Reps",
@@ -1631,9 +1706,20 @@ fn view_form(
                                         },
                                     }
                                 }
-                                td {
-                                    class: "p-1 has-text-centered",
-                                    if shows_rpe {
+                                if shows_rpe {
+                                    SteppedCell {
+                                        element_idx,
+                                        field: SteppedField::Rpe,
+                                        focused_field,
+                                        can_step_up: step(&set_field_values.rpe.validated, StepDirection::Up, prescribed_rpe).is_some(),
+                                        can_step_down: step(&set_field_values.rpe.validated, StepDirection::Down, prescribed_rpe).is_some(),
+                                        on_step: move |direction| {
+                                            if let Some(set_field_values) = field_values.write().get_mut(&element_idx)
+                                                && let Some(rpe) = step(&set_field_values.rpe.validated, direction, prescribed_rpe)
+                                            {
+                                                enter_value(&mut set_field_values.rpe, rpe);
+                                            }
+                                        },
                                         InputField {
                                             inputmode: "decimal",
                                             "aria-label": "RPE",
@@ -1655,6 +1741,8 @@ fn view_form(
                                             },
                                         }
                                     }
+                                } else {
+                                    td { class: "p-1 has-text-centered" }
                                 }
                                 td {
                                     class: "p-1 is-beside-fields",
@@ -1914,6 +2002,26 @@ fn view_form(
     }
 }
 
+/// The value a stepper sets in a field holding `validated`, or `None` where no step applies.
+///
+/// The default counts as empty. An up step of an empty field yields `prescribed`, or
+/// [`SteppedValue::start`] where `prescribed` is the default.
+fn step<T: SteppedValue>(
+    validated: &Result<T, String>,
+    direction: StepDirection,
+    prescribed: T,
+) -> Option<T> {
+    let value = *validated.as_ref().ok()?;
+    match direction {
+        StepDirection::Up if value == T::default() => Some(if prescribed == T::default() {
+            T::start()
+        } else {
+            prescribed
+        }),
+        _ => value.stepped(direction),
+    }
+}
+
 /// The name of a side in a notification, `None` for a set without a side or an alternating set.
 fn side_name(side: domain::Side) -> Option<&'static str> {
     match side {
@@ -2056,6 +2164,109 @@ fn SetTempoBar(
     }
 }
 
+/// A field of a set that carries steppers.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum SteppedField {
+    Reps,
+    Rpe,
+}
+
+impl SteppedField {
+    fn name(self) -> &'static str {
+        match self {
+            SteppedField::Reps => "reps",
+            SteppedField::Rpe => "RPE",
+        }
+    }
+}
+
+/// The table cell of a field of a set, showing an up and a down button around the field while it
+/// has focus.
+///
+/// `focused_field` holds the field that has focus. This cell clears it when its field loses the
+/// focus or is removed.
+#[component]
+fn SteppedCell(
+    element_idx: usize,
+    field: SteppedField,
+    focused_field: Signal<Option<(usize, SteppedField)>>,
+    can_step_up: bool,
+    can_step_down: bool,
+    on_step: EventHandler<StepDirection>,
+    children: Element,
+) -> Element {
+    // The drop handler is created once, while the index of the element can change.
+    let own_field = use_hook(|| Rc::new(Cell::new((element_idx, field))));
+    own_field.set((element_idx, field));
+    use_drop({
+        let own_field = own_field.clone();
+        move || {
+            // A removed node does not reliably fire `focusout`.
+            if focused_field
+                .try_peek()
+                .is_ok_and(|focused| *focused == Some(own_field.get()))
+            {
+                focused_field.set(None);
+            }
+        }
+    });
+    let has_focus = *focused_field.read() == Some((element_idx, field));
+
+    rsx! {
+        td {
+            class: "p-1 has-text-centered",
+            onfocusin: move |_| focused_field.set(Some((element_idx, field))),
+            onfocusout: move |_| {
+                if *focused_field.peek() == Some((element_idx, field)) {
+                    focused_field.set(None);
+                }
+            },
+            div {
+                class: "stepped-field",
+                {children}
+                if has_focus {
+                    {stepper(StepDirection::Up, can_step_up, field, on_step)}
+                    {stepper(StepDirection::Down, can_step_down, field, on_step)}
+                }
+            }
+        }
+    }
+}
+
+/// Renders a button stepping a field without taking the focus from it.
+///
+/// A disabled button is marked by `aria-disabled` rather than `disabled`, since browsers send no
+/// mouse down to a disabled control, so a tap on it would blur the field.
+fn stepper(
+    direction: StepDirection,
+    is_enabled: bool,
+    field: SteppedField,
+    on_step: EventHandler<StepDirection>,
+) -> Element {
+    let (class, testid, icon, action) = match direction {
+        StepDirection::Up => ("is-stepper-up", "step-up", "chevron-up", "Increase"),
+        StepDirection::Down => ("is-stepper-down", "step-down", "chevron-down", "Decrease"),
+    };
+    rsx! {
+        button {
+            class: "button is-small is-stepper {class}",
+            r#type: "button",
+            tabindex: "-1",
+            "data-testid": testid,
+            "aria-label": "{action} {field.name()}",
+            "aria-disabled": if is_enabled { None } else { Some("true") },
+            // Keeps the focus on the field, which would otherwise lose it and remove the buttons.
+            onmousedown: |event| event.prevent_default(),
+            onclick: move |_| {
+                if is_enabled {
+                    on_step.call(direction);
+                }
+            },
+            Icon { name: icon, is_small: true }
+        }
+    }
+}
+
 /// Renders the row of buttons that prefill a set with the target, previous-set,
 /// or previous-session values, and the sets of the recent sessions of the exercise.
 ///
@@ -2151,18 +2362,10 @@ fn set_value_button(
             "data-testid": "set-value",
             onclick: eh!(mut field_values; set; {
                 if let Some(set_field_values) = field_values.write().get_mut(&element_idx) {
-                    let reps = set.reps;
-                    set_field_values.reps.input = if reps == domain::Reps::default() { String::new() } else { reps.to_string() };
-                    set_field_values.reps.validated = Ok(reps);
-                    let time = set.time;
-                    set_field_values.time.input = if time == domain::Time::default() { String::new() } else { time.to_string() };
-                    set_field_values.time.validated = Ok(time);
-                    let weight = set.weight;
-                    set_field_values.weight.input = if weight == domain::Weight::default() { String::new() } else { weight.to_string() };
-                    set_field_values.weight.validated = Ok(weight);
-                    let rpe = set.rpe;
-                    set_field_values.rpe.input = if rpe == domain::RPE::default() { String::new() } else { rpe.to_string() };
-                    set_field_values.rpe.validated = Ok(rpe);
+                    enter_value(&mut set_field_values.reps, set.reps);
+                    enter_value(&mut set_field_values.time, set.time);
+                    enter_value(&mut set_field_values.weight, set.weight);
+                    enter_value(&mut set_field_values.rpe, set.rpe);
                 }
             }),
             if let Some(icon) = icon {
@@ -5972,6 +6175,223 @@ mod tests {
         assert_eq!(
             targets_after(vec![set(1, 10)], hold(30), &values),
             domain::RecordTargets::default()
+        );
+    }
+
+    fn reps(value: u32) -> domain::Reps {
+        domain::Reps::new(value).unwrap()
+    }
+
+    fn rpe(value: f32) -> domain::RPE {
+        domain::RPE::new(value).unwrap()
+    }
+
+    #[rstest]
+    #[case::up(StepDirection::Up, 11)]
+    #[case::down(StepDirection::Down, 9)]
+    fn test_a_reps_step_changes_the_value_by_one(
+        #[case] direction: StepDirection,
+        #[case] expected: u32,
+    ) {
+        assert_eq!(
+            step(&Ok(reps(10)), direction, reps(12)),
+            Some(reps(expected))
+        );
+    }
+
+    #[rstest]
+    #[case::up(StepDirection::Up, 8.5)]
+    #[case::down(StepDirection::Down, 7.5)]
+    fn test_an_rpe_step_changes_the_value_by_a_half(
+        #[case] direction: StepDirection,
+        #[case] expected: f32,
+    ) {
+        assert_eq!(
+            step(&Ok(rpe(8.0)), direction, rpe(9.0)),
+            Some(rpe(expected))
+        );
+    }
+
+    #[test]
+    fn test_no_up_step_beyond_the_range() {
+        assert_eq!(step(&Ok(reps(999)), StepDirection::Up, reps(10)), None);
+        assert_eq!(step(&Ok(rpe(10.0)), StepDirection::Up, rpe(8.0)), None);
+    }
+
+    #[rstest]
+    #[case::empty_input(Ok(domain::Reps::default()))]
+    #[case::typed_zero(domain::Reps::try_from("0").map_err(|err| err.to_string()))]
+    fn test_no_down_step_of_an_empty_field(#[case] validated: Result<domain::Reps, String>) {
+        assert_eq!(step(&validated, StepDirection::Down, reps(10)), None);
+        assert_eq!(
+            step(&Ok(domain::RPE::default()), StepDirection::Down, rpe(8.0)),
+            None
+        );
+    }
+
+    #[test]
+    fn test_a_down_step_to_the_default_yields_the_default() {
+        assert_eq!(
+            step(&Ok(reps(1)), StepDirection::Down, reps(10)),
+            Some(domain::Reps::default())
+        );
+        assert_eq!(
+            step(&Ok(rpe(0.5)), StepDirection::Down, rpe(8.0)),
+            Some(domain::RPE::default())
+        );
+    }
+
+    #[rstest]
+    #[case::up(StepDirection::Up)]
+    #[case::down(StepDirection::Down)]
+    fn test_no_step_of_an_invalid_input(#[case] direction: StepDirection) {
+        let invalid = Err("reps must be an integer".to_string());
+
+        assert_eq!(step(&invalid, direction, reps(10)), None);
+    }
+
+    #[test]
+    fn test_an_up_step_of_an_empty_field_yields_the_prescribed_value() {
+        assert_eq!(
+            step(&Ok(domain::Reps::default()), StepDirection::Up, reps(10)),
+            Some(reps(10))
+        );
+        assert_eq!(
+            step(&Ok(domain::RPE::default()), StepDirection::Up, rpe(8.0)),
+            Some(rpe(8.0))
+        );
+    }
+
+    #[test]
+    fn test_an_up_step_of_an_empty_reps_field_without_a_prescription_yields_one() {
+        assert_eq!(
+            step(
+                &Ok(domain::Reps::default()),
+                StepDirection::Up,
+                domain::Reps::default()
+            ),
+            Some(reps(1))
+        );
+    }
+
+    #[test]
+    fn test_an_up_step_of_an_empty_rpe_field_without_a_prescription_yields_six() {
+        assert_eq!(
+            step(
+                &Ok(domain::RPE::default()),
+                StepDirection::Up,
+                domain::RPE::default()
+            ),
+            Some(rpe(6.0))
+        );
+    }
+
+    fn render_stepped_cells(
+        validated: Result<domain::Reps, String>,
+        focused: Option<(usize, SteppedField)>,
+    ) -> String {
+        render(move || {
+            rsx! {
+                SteppedCells { validated: validated.clone(), focused }
+            }
+        })
+    }
+
+    /// The reps and RPE cell of a set and the reps cell of a second set, all holding `validated`.
+    #[component]
+    fn SteppedCells(
+        validated: Result<domain::Reps, String>,
+        focused: Option<(usize, SteppedField)>,
+    ) -> Element {
+        let focused_field = use_signal(|| focused);
+        let cells = [
+            (0, SteppedField::Reps),
+            (0, SteppedField::Rpe),
+            (1, SteppedField::Reps),
+        ];
+        rsx! {
+            table {
+                tr {
+                    for (element_idx, field) in cells {
+                        SteppedCell {
+                            element_idx,
+                            field,
+                            focused_field,
+                            can_step_up: step(&validated, StepDirection::Up, domain::Reps::default()).is_some(),
+                            can_step_down: step(&validated, StepDirection::Down, domain::Reps::default()).is_some(),
+                            on_step: |_| {},
+                            input { "aria-label": "{field.name()} {element_idx}" }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn test_steppers_are_shown_only_around_the_focused_field() {
+        let html = render_stepped_cells(Ok(reps(5)), Some((0, SteppedField::Rpe)));
+
+        assert_eq!(
+            all_attributes_of(&html, "step-up", "aria-label"),
+            vec!["Increase RPE"]
+        );
+        assert_eq!(
+            all_attributes_of(&html, "step-down", "aria-label"),
+            vec!["Decrease RPE"]
+        );
+    }
+
+    #[test]
+    fn test_no_steppers_are_shown_without_a_focused_field() {
+        let html = render_stepped_cells(Ok(reps(5)), None);
+
+        assert!(!contains(&html, "step-up"));
+        assert!(!contains(&html, "step-down"));
+    }
+
+    #[test]
+    fn test_the_steppers_of_a_field_with_a_value_are_enabled() {
+        let html = render_stepped_cells(Ok(reps(5)), Some((1, SteppedField::Reps)));
+
+        assert_eq!(
+            all_attributes_of(&html, "step-up", "aria-disabled"),
+            vec![""]
+        );
+        assert_eq!(
+            all_attributes_of(&html, "step-down", "aria-disabled"),
+            vec![""]
+        );
+    }
+
+    #[test]
+    fn test_the_down_button_of_an_empty_field_is_disabled() {
+        let html = render_stepped_cells(Ok(domain::Reps::default()), Some((1, SteppedField::Reps)));
+
+        assert_eq!(
+            all_attributes_of(&html, "step-up", "aria-disabled"),
+            vec![""]
+        );
+        assert_eq!(
+            all_attributes_of(&html, "step-down", "aria-disabled"),
+            vec!["true"]
+        );
+    }
+
+    #[test]
+    fn test_both_buttons_of_an_invalid_field_are_disabled() {
+        let html = render_stepped_cells(
+            Err("reps must be an integer".to_string()),
+            Some((1, SteppedField::Reps)),
+        );
+
+        assert_eq!(
+            all_attributes_of(&html, "step-up", "aria-disabled"),
+            vec!["true"]
+        );
+        assert_eq!(
+            all_attributes_of(&html, "step-down", "aria-disabled"),
+            vec!["true"]
         );
     }
 }

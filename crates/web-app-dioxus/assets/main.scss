@@ -143,6 +143,8 @@ html {
     right: 1rem;
     bottom: 1rem;
     border-radius: 50%;
+    // Above the positioned content of the page, like the activity bar
+    z-index: 20;
 }
 
 // Activity bar pinned to the bottom of the screen
@@ -564,14 +566,55 @@ div.is-calendar {
 // whatever font the browser uses. The horizontal padding is reduced to keep the fields narrow.
 $value-field-characters: 6;
 $value-field-padding: 0.4em;
+$value-field-width: calc(
+    #{$value-field-characters}ch + 2 * #{$value-field-padding} + 2 *
+        var(--bulma-input-border-width, 1px)
+);
 
-.has-equal-input-widths td > .field .input {
-    width: calc(
-        #{$value-field-characters}ch + 2 * #{$value-field-padding} + 2 *
-            var(--bulma-input-border-width, 1px)
-    );
+.has-equal-input-widths td > .field .input,
+.has-equal-input-widths td > .stepped-field > .field .input {
+    width: $value-field-width;
     padding-left: $value-field-padding;
     padding-right: $value-field-padding;
+}
+
+// Up and down buttons of a focused field, laid over the rows above and below so that no row moves
+
+.stepped-field {
+    position: relative;
+
+    // The buttons after the field would otherwise give it the margin of a field that is not the last child
+    > .field {
+        margin-bottom: 0;
+    }
+}
+
+.button.is-stepper {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1;
+    // The font size of the input, on which the width of the field depends
+    font-size: var(--bulma-size-normal);
+    width: $value-field-width;
+    height: 1.75rem;
+    padding: 0;
+    touch-action: manipulation;
+
+    &.is-stepper-up {
+        bottom: 100%;
+    }
+
+    // Below the help and the error line of the field
+    &.is-stepper-down {
+        top: 100%;
+    }
+
+    &[aria-disabled="true"] {
+        opacity: 0.5;
+        cursor: not-allowed;
+        box-shadow: none;
+    }
 }
 
 // Scrollbar

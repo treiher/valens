@@ -1277,9 +1277,6 @@ def test_training_session_steppers_follow_the_focus(page: Page) -> None:
     p.blur_field(0, "Reps")
     p.expect_steppers(0, "Reps", visible=False)
 
-    p.focus_field(0, "Weight (kg)")
-    p.expect_steppers(0, "Weight (kg)", visible=False)
-
 
 def test_training_session_down_stepper_of_an_empty_field_is_disabled(page: Page) -> None:
     workout = USER.workouts[-1]
@@ -1405,6 +1402,50 @@ def test_training_session_step_a_value_of_a_recent_session(page: Page) -> None:
     p.view()
 
     assert p.get_sets()[0][0] == inserted + 1
+
+
+def test_training_session_step_the_weight_by_the_increment_of_the_equipment(page: Page) -> None:
+    workout = USER.workouts[0]
+
+    login(page)
+    p = TrainingSessionPage(page, workout.id)
+    p.goto()
+    p.edit()
+
+    # The first set is of an exercise without equipment, the second of a barbell and dumbbell one
+    for index in (0, 1):
+        p.set_form_text(index, ("8", "4", "20"))
+        p.focus_field(index, "Weight (kg)")
+        p.step(index, "Weight (kg)", "up")
+    assert p.get_form_text(0)[2] == "22.5"
+    assert p.get_form_text(1)[2] == "22"
+
+    p.activate_set_action(1)
+    p.wait_until_idle()
+
+    p.reload()
+    p.view()
+
+    assert [weight for _, _, weight, _ in p.get_sets()[:2]] == [22.5, 22.0]
+
+
+def test_training_session_step_the_time_by_the_reps_of_the_set(page: Page) -> None:
+    workout = USER.workouts[-1]
+
+    login(page)
+    p = TrainingSessionPage(page, workout.id)
+    p.goto()
+    p.edit()
+
+    p.set_form_text(0, ("10", "30"))
+    p.focus_field(0, "Time (s)")
+    p.step(0, "Time (s)", "up")
+    assert p.get_form_text(0)[1] == "31"
+
+    p.set_form_text(0, ("",))
+    p.focus_field(0, "Time (s)")
+    p.step(0, "Time (s)", "up")
+    assert p.get_form_text(0)[1] == "36"
 
 
 def test_training_session_unsaved_changes_stay(page: Page) -> None:

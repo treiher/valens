@@ -571,7 +571,6 @@ $value-field-width: calc(
         var(--bulma-input-border-width, 1px)
 );
 
-.has-equal-input-widths td > .field .input,
 .has-equal-input-widths td > .stepped-field > .field .input {
     width: $value-field-width;
     padding-left: $value-field-padding;

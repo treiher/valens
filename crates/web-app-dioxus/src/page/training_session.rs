@@ -969,21 +969,25 @@ enum StepDirection {
     Down,
 }
 
-/// A set value that a stepper changes by its resolution.
+/// A set value that a stepper changes by an increment.
 trait SteppedValue: Copy + Default + PartialEq {
+    type Increment: Copy;
+
     /// The value an up step of an empty field yields where nothing is prescribed.
-    fn start() -> Self;
+    fn start(increment: Self::Increment) -> Self;
 
     /// The value one step away in `direction`, or `None` outside the range of the type.
-    fn stepped(self, direction: StepDirection) -> Option<Self>;
+    fn stepped(self, direction: StepDirection, increment: Self::Increment) -> Option<Self>;
 }
 
 impl SteppedValue for domain::Reps {
-    fn start() -> Self {
+    type Increment = ();
+
+    fn start((): ()) -> Self {
         domain::Reps::new(1).unwrap_or_default()
     }
 
-    fn stepped(self, direction: StepDirection) -> Option<Self> {
+    fn stepped(self, direction: StepDirection, (): ()) -> Option<Self> {
         let reps = u32::from(self);
         let reps = match direction {
             StepDirection::Up => reps.checked_add(1)?,
@@ -994,11 +998,13 @@ impl SteppedValue for domain::Reps {
 }
 
 impl SteppedValue for domain::RPE {
-    fn start() -> Self {
+    type Increment = ();
+
+    fn start((): ()) -> Self {
         domain::RPE::SIX
     }
 
-    fn stepped(self, direction: StepDirection) -> Option<Self> {
+    fn stepped(self, direction: StepDirection, (): ()) -> Option<Self> {
         let rpe = f32::from(self);
         let rpe = match direction {
             StepDirection::Up => rpe + 0.5,
@@ -1006,6 +1012,81 @@ impl SteppedValue for domain::RPE {
         };
         domain::RPE::new(rpe).ok()
     }
+}
+
+/// The increment is given in seconds.
+impl SteppedValue for domain::Time {
+    type Increment = u32;
+
+    fn start(increment: u32) -> Self {
+        domain::Time::new(increment).unwrap_or_default()
+    }
+
+    fn stepped(self, direction: StepDirection, increment: u32) -> Option<Self> {
+        let time = u32::from(self);
+        let time = match direction {
+            StepDirection::Up => time.checked_add(increment)?,
+            StepDirection::Down => time.checked_sub(increment)?,
+        };
+        domain::Time::new(time).ok()
+    }
+}
+
+/// The increment is given in grams. An increment that is not a multiple of the resolution of
+/// `Weight` steps along its multiples rounded to that resolution, so that repeated steps do not
+/// drift.
+impl SteppedValue for domain::Weight {
+    type Increment = u32;
+
+    fn start(increment: u32) -> Self {
+        weight_from_grams(weight_grid_value(1, increment)).unwrap_or_default()
+    }
+
+    fn stepped(self, direction: StepDirection, increment: u32) -> Option<Self> {
+        let grams = weight_to_grams(self);
+        let grams = if increment.is_multiple_of(WEIGHT_RESOLUTION_GRAMS) {
+            match direction {
+                StepDirection::Up => grams.checked_add(increment)?,
+                StepDirection::Down => grams.checked_sub(increment)?,
+            }
+        } else {
+            match direction {
+                StepDirection::Up => {
+                    let mut k = grams / increment;
+                    while weight_grid_value(k, increment) <= grams {
+                        k += 1;
+                    }
+                    weight_grid_value(k, increment)
+                }
+                StepDirection::Down => (0..=grams.div_ceil(increment))
+                    .rev()
+                    .map(|k| weight_grid_value(k, increment))
+                    .find(|value| *value < grams)?,
+            }
+        };
+        weight_from_grams(grams)
+    }
+}
+
+const WEIGHT_RESOLUTION_GRAMS: u32 = 10;
+
+/// The `k`th multiple of `increment`, rounded to the resolution of `Weight`.
+fn weight_grid_value(k: u32, increment: u32) -> u32 {
+    (k * increment + WEIGHT_RESOLUTION_GRAMS / 2) / WEIGHT_RESOLUTION_GRAMS
+        * WEIGHT_RESOLUTION_GRAMS
+}
+
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+fn weight_to_grams(weight: domain::Weight) -> u32 {
+    (f64::from(f32::from(weight)) * 1000.0).round() as u32
+}
+
+/// Builds the weight from whole hundredths of a kilogram, since the sum of `f32` values could
+/// carry a binary error that the display shows.
+#[allow(clippy::cast_possible_truncation)]
+fn weight_from_grams(grams: u32) -> Option<domain::Weight> {
+    let hundredths = grams / WEIGHT_RESOLUTION_GRAMS;
+    domain::Weight::new((f64::from(hundredths) / 100.0) as f32).ok()
 }
 
 /// Keeps a changed input of `previous` in a field rebuilt from a stored value, unless the input is
@@ -1550,7 +1631,9 @@ fn view_form(
                     let set_record = saved_record(record_sets, element_idx, set_field_values);
                     // The opacity of a row makes it a stacking context, in which the steppers of its focused field would be painted below the following rows.
                     let has_focused_field = focused_field.read().is_some_and(|(focused_idx, _)| focused_idx == element_idx);
-                    let (prescribed_reps, prescribed_rpe) = (*target_reps, *target_rpe);
+                    let (prescribed_reps, prescribed_time, prescribed_weight, prescribed_rpe) = (*target_reps, target_tempo.seconds_per_rep(), *target_weight, *target_rpe);
+                    let time_step = time_increment(&set_field_values.reps.validated, prescribed_reps);
+                    let weight_step = weight_increment(exercises, *exercise_id);
 
                     let history: &[RecentSession] = if show_set_buttons {
                         recent_sessions_by_element.get(&(element_idx, entered_side)).map_or(&[], Vec::as_slice)
@@ -1626,11 +1709,11 @@ fn view_form(
                                     element_idx,
                                     field: SteppedField::Reps,
                                     focused_field,
-                                    can_step_up: step(&set_field_values.reps.validated, StepDirection::Up, prescribed_reps).is_some(),
-                                    can_step_down: step(&set_field_values.reps.validated, StepDirection::Down, prescribed_reps).is_some(),
+                                    can_step_up: step(&set_field_values.reps.validated, StepDirection::Up, prescribed_reps, ()).is_some(),
+                                    can_step_down: step(&set_field_values.reps.validated, StepDirection::Down, prescribed_reps, ()).is_some(),
                                     on_step: move |direction| {
                                         if let Some(set_field_values) = field_values.write().get_mut(&element_idx)
-                                            && let Some(reps) = step(&set_field_values.reps.validated, direction, prescribed_reps)
+                                            && let Some(reps) = step(&set_field_values.reps.validated, direction, prescribed_reps, ())
                                         {
                                             enter_value(&mut set_field_values.reps, reps);
                                         }
@@ -1657,9 +1740,20 @@ fn view_form(
                                         },
                                     }
                                 }
-                                td {
-                                    class: "p-1 has-text-centered",
-                                    if shows_time {
+                                if shows_time {
+                                    SteppedCell {
+                                        element_idx,
+                                        field: SteppedField::Time,
+                                        focused_field,
+                                        can_step_up: step(&set_field_values.time.validated, StepDirection::Up, prescribed_time, time_step).is_some(),
+                                        can_step_down: step(&set_field_values.time.validated, StepDirection::Down, prescribed_time, time_step).is_some(),
+                                        on_step: move |direction| {
+                                            if let Some(set_field_values) = field_values.write().get_mut(&element_idx)
+                                                && let Some(time) = step(&set_field_values.time.validated, direction, prescribed_time, time_step)
+                                            {
+                                                enter_value(&mut set_field_values.time, time);
+                                            }
+                                        },
                                         InputField {
                                             inputmode: "numeric",
                                             "aria-label": "Time (s)",
@@ -1682,9 +1776,22 @@ fn view_form(
                                             },
                                         }
                                     }
+                                } else {
+                                    td { class: "p-1 has-text-centered" }
                                 }
-                                td {
-                                    class: "p-1 has-text-centered",
+                                SteppedCell {
+                                    element_idx,
+                                    field: SteppedField::Weight,
+                                    focused_field,
+                                    can_step_up: step(&set_field_values.weight.validated, StepDirection::Up, prescribed_weight, weight_step).is_some(),
+                                    can_step_down: step(&set_field_values.weight.validated, StepDirection::Down, prescribed_weight, weight_step).is_some(),
+                                    on_step: move |direction| {
+                                        if let Some(set_field_values) = field_values.write().get_mut(&element_idx)
+                                            && let Some(weight) = step(&set_field_values.weight.validated, direction, prescribed_weight, weight_step)
+                                        {
+                                            enter_value(&mut set_field_values.weight, weight);
+                                        }
+                                    },
                                     InputField {
                                         inputmode: "decimal",
                                         "aria-label": "Weight (kg)",
@@ -1711,11 +1818,11 @@ fn view_form(
                                         element_idx,
                                         field: SteppedField::Rpe,
                                         focused_field,
-                                        can_step_up: step(&set_field_values.rpe.validated, StepDirection::Up, prescribed_rpe).is_some(),
-                                        can_step_down: step(&set_field_values.rpe.validated, StepDirection::Down, prescribed_rpe).is_some(),
+                                        can_step_up: step(&set_field_values.rpe.validated, StepDirection::Up, prescribed_rpe, ()).is_some(),
+                                        can_step_down: step(&set_field_values.rpe.validated, StepDirection::Down, prescribed_rpe, ()).is_some(),
                                         on_step: move |direction| {
                                             if let Some(set_field_values) = field_values.write().get_mut(&element_idx)
-                                                && let Some(rpe) = step(&set_field_values.rpe.validated, direction, prescribed_rpe)
+                                                && let Some(rpe) = step(&set_field_values.rpe.validated, direction, prescribed_rpe, ())
                                             {
                                                 enter_value(&mut set_field_values.rpe, rpe);
                                             }
@@ -2002,6 +2109,58 @@ fn view_form(
     }
 }
 
+/// The time increment of a set in seconds: 1 s for the time per repetition of a set with
+/// repetitions, 5 s for the duration of a hold.
+///
+/// While `reps` holds no value, the set has repetitions where `prescribed_reps` is set.
+fn time_increment(reps: &Result<domain::Reps, String>, prescribed_reps: domain::Reps) -> u32 {
+    let reps = match reps {
+        Ok(reps) if *reps != domain::Reps::default() => *reps,
+        _ => prescribed_reps,
+    };
+    if reps == domain::Reps::default() {
+        5
+    } else {
+        1
+    }
+}
+
+/// The weight increment of an exercise in grams: the smallest increment of its weighted
+/// equipment, or 2.5 kg without weighted equipment.
+fn weight_increment(exercises: &[domain::Exercise], exercise_id: domain::ExerciseID) -> u32 {
+    exercises
+        .iter()
+        .find(|exercise| exercise.id == exercise_id)
+        .and_then(|exercise| {
+            exercise
+                .equipment
+                .iter()
+                .filter_map(|equipment| equipment_weight_increment(*equipment))
+                .min()
+        })
+        .unwrap_or(2500)
+}
+
+/// The weight increment of an equipment in grams, or `None` for an equipment without weight of its
+/// own.
+fn equipment_weight_increment(equipment: domain::Equipment) -> Option<u32> {
+    match equipment {
+        domain::Equipment::Barbell | domain::Equipment::TrapBar => Some(2500),
+        domain::Equipment::Dumbbell => Some(2000),
+        domain::Equipment::Kettlebell => Some(4000),
+        domain::Equipment::Machine => Some(1250),
+        // A cable tower with a 4:1 ratio divides a stack step of 2.5 kg by four.
+        domain::Equipment::Cable => Some(625),
+        domain::Equipment::Box
+        | domain::Equipment::ExerciseBall
+        | domain::Equipment::GymnasticRings
+        | domain::Equipment::ParallelBars
+        | domain::Equipment::PullUpBar
+        | domain::Equipment::ResistanceBand
+        | domain::Equipment::Sliders => None,
+    }
+}
+
 /// The value a stepper sets in a field holding `validated`, or `None` where no step applies.
 ///
 /// The default counts as empty. An up step of an empty field yields `prescribed`, or
@@ -2010,15 +2169,16 @@ fn step<T: SteppedValue>(
     validated: &Result<T, String>,
     direction: StepDirection,
     prescribed: T,
+    increment: T::Increment,
 ) -> Option<T> {
     let value = *validated.as_ref().ok()?;
     match direction {
         StepDirection::Up if value == T::default() => Some(if prescribed == T::default() {
-            T::start()
+            T::start(increment)
         } else {
             prescribed
         }),
-        _ => value.stepped(direction),
+        _ => value.stepped(direction, increment),
     }
 }
 
@@ -2168,6 +2328,8 @@ fn SetTempoBar(
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum SteppedField {
     Reps,
+    Time,
+    Weight,
     Rpe,
 }
 
@@ -2175,6 +2337,8 @@ impl SteppedField {
     fn name(self) -> &'static str {
         match self {
             SteppedField::Reps => "reps",
+            SteppedField::Time => "time",
+            SteppedField::Weight => "weight",
             SteppedField::Rpe => "RPE",
         }
     }
@@ -6194,7 +6358,7 @@ mod tests {
         #[case] expected: u32,
     ) {
         assert_eq!(
-            step(&Ok(reps(10)), direction, reps(12)),
+            step(&Ok(reps(10)), direction, reps(12), ()),
             Some(reps(expected))
         );
     }
@@ -6207,24 +6371,29 @@ mod tests {
         #[case] expected: f32,
     ) {
         assert_eq!(
-            step(&Ok(rpe(8.0)), direction, rpe(9.0)),
+            step(&Ok(rpe(8.0)), direction, rpe(9.0), ()),
             Some(rpe(expected))
         );
     }
 
     #[test]
     fn test_no_up_step_beyond_the_range() {
-        assert_eq!(step(&Ok(reps(999)), StepDirection::Up, reps(10)), None);
-        assert_eq!(step(&Ok(rpe(10.0)), StepDirection::Up, rpe(8.0)), None);
+        assert_eq!(step(&Ok(reps(999)), StepDirection::Up, reps(10), ()), None);
+        assert_eq!(step(&Ok(rpe(10.0)), StepDirection::Up, rpe(8.0), ()), None);
     }
 
     #[rstest]
     #[case::empty_input(Ok(domain::Reps::default()))]
     #[case::typed_zero(domain::Reps::try_from("0").map_err(|err| err.to_string()))]
     fn test_no_down_step_of_an_empty_field(#[case] validated: Result<domain::Reps, String>) {
-        assert_eq!(step(&validated, StepDirection::Down, reps(10)), None);
+        assert_eq!(step(&validated, StepDirection::Down, reps(10), ()), None);
         assert_eq!(
-            step(&Ok(domain::RPE::default()), StepDirection::Down, rpe(8.0)),
+            step(
+                &Ok(domain::RPE::default()),
+                StepDirection::Down,
+                rpe(8.0),
+                ()
+            ),
             None
         );
     }
@@ -6232,11 +6401,11 @@ mod tests {
     #[test]
     fn test_a_down_step_to_the_default_yields_the_default() {
         assert_eq!(
-            step(&Ok(reps(1)), StepDirection::Down, reps(10)),
+            step(&Ok(reps(1)), StepDirection::Down, reps(10), ()),
             Some(domain::Reps::default())
         );
         assert_eq!(
-            step(&Ok(rpe(0.5)), StepDirection::Down, rpe(8.0)),
+            step(&Ok(rpe(0.5)), StepDirection::Down, rpe(8.0), ()),
             Some(domain::RPE::default())
         );
     }
@@ -6247,17 +6416,22 @@ mod tests {
     fn test_no_step_of_an_invalid_input(#[case] direction: StepDirection) {
         let invalid = Err("reps must be an integer".to_string());
 
-        assert_eq!(step(&invalid, direction, reps(10)), None);
+        assert_eq!(step(&invalid, direction, reps(10), ()), None);
     }
 
     #[test]
     fn test_an_up_step_of_an_empty_field_yields_the_prescribed_value() {
         assert_eq!(
-            step(&Ok(domain::Reps::default()), StepDirection::Up, reps(10)),
+            step(
+                &Ok(domain::Reps::default()),
+                StepDirection::Up,
+                reps(10),
+                ()
+            ),
             Some(reps(10))
         );
         assert_eq!(
-            step(&Ok(domain::RPE::default()), StepDirection::Up, rpe(8.0)),
+            step(&Ok(domain::RPE::default()), StepDirection::Up, rpe(8.0), ()),
             Some(rpe(8.0))
         );
     }
@@ -6268,7 +6442,8 @@ mod tests {
             step(
                 &Ok(domain::Reps::default()),
                 StepDirection::Up,
-                domain::Reps::default()
+                domain::Reps::default(),
+                ()
             ),
             Some(reps(1))
         );
@@ -6280,10 +6455,186 @@ mod tests {
             step(
                 &Ok(domain::RPE::default()),
                 StepDirection::Up,
-                domain::RPE::default()
+                domain::RPE::default(),
+                ()
             ),
             Some(rpe(6.0))
         );
+    }
+
+    fn time(value: u32) -> domain::Time {
+        domain::Time::new(value).unwrap()
+    }
+
+    #[rstest]
+    #[case::up_by_one(StepDirection::Up, 1, 31)]
+    #[case::down_by_one(StepDirection::Down, 1, 29)]
+    #[case::up_by_five(StepDirection::Up, 5, 35)]
+    #[case::down_by_five(StepDirection::Down, 5, 25)]
+    fn test_a_time_step_changes_the_value_by_the_increment(
+        #[case] direction: StepDirection,
+        #[case] increment: u32,
+        #[case] expected: u32,
+    ) {
+        assert_eq!(
+            step(&Ok(time(30)), direction, time(40), increment),
+            Some(time(expected))
+        );
+    }
+
+    #[rstest]
+    #[case::up(StepDirection::Up, 23.5)]
+    #[case::down(StepDirection::Down, 18.5)]
+    fn test_a_weight_step_adds_the_increment_without_snapping(
+        #[case] direction: StepDirection,
+        #[case] expected: f32,
+    ) {
+        assert_eq!(
+            step(&Ok(weight(21.0)), direction, weight(30.0), 2500),
+            Some(weight(expected))
+        );
+    }
+
+    #[test]
+    fn test_a_weight_step_yields_whole_hundredths() {
+        assert_eq!(
+            step(&Ok(weight(20.1)), StepDirection::Up, weight(30.0), 1250),
+            Some(weight(21.35))
+        );
+    }
+
+    #[test]
+    fn test_a_weight_step_finer_than_the_resolution_follows_its_grid() {
+        let mut value = domain::Weight::default();
+        let mut values = vec![];
+        for _ in 0..4 {
+            value = domain::Weight::stepped(value, StepDirection::Up, 625).unwrap();
+            values.push(value);
+        }
+
+        assert_eq!(
+            values,
+            vec![weight(0.63), weight(1.25), weight(1.88), weight(2.5)]
+        );
+        assert_eq!(
+            step(&Ok(weight(2.5)), StepDirection::Down, weight(30.0), 625),
+            Some(weight(1.88))
+        );
+    }
+
+    #[rstest]
+    #[case::up(StepDirection::Up, 1.25)]
+    #[case::down(StepDirection::Down, 0.63)]
+    fn test_a_weight_step_finer_than_the_resolution_moves_an_off_grid_value_onto_the_grid(
+        #[case] direction: StepDirection,
+        #[case] expected: f32,
+    ) {
+        assert_eq!(
+            step(&Ok(weight(1.0)), direction, weight(30.0), 625),
+            Some(weight(expected))
+        );
+    }
+
+    #[test]
+    fn test_no_time_or_weight_up_step_beyond_the_range() {
+        assert_eq!(step(&Ok(time(999)), StepDirection::Up, time(40), 1), None);
+        assert_eq!(
+            step(&Ok(weight(998.0)), StepDirection::Up, weight(30.0), 2500),
+            None
+        );
+    }
+
+    #[test]
+    fn test_no_time_or_weight_down_step_below_zero() {
+        assert_eq!(
+            step(&Ok(weight(1.0)), StepDirection::Down, weight(30.0), 2500),
+            None
+        );
+        assert_eq!(step(&Ok(time(3)), StepDirection::Down, time(40), 5), None);
+    }
+
+    #[test]
+    fn test_an_up_step_of_an_empty_time_or_weight_field_yields_the_prescribed_value() {
+        assert_eq!(
+            step(&Ok(domain::Time::default()), StepDirection::Up, time(4), 1),
+            Some(time(4))
+        );
+        assert_eq!(
+            step(
+                &Ok(domain::Weight::default()),
+                StepDirection::Up,
+                weight(30.0),
+                2500
+            ),
+            Some(weight(30.0))
+        );
+    }
+
+    #[rstest]
+    #[case::time_by_five(5, 2500, 5, 2.5)]
+    #[case::cable(1, 625, 1, 0.63)]
+    fn test_an_up_step_of_an_empty_time_or_weight_field_without_a_prescription_yields_one_increment(
+        #[case] time_increment: u32,
+        #[case] weight_increment: u32,
+        #[case] expected_time: u32,
+        #[case] expected_weight: f32,
+    ) {
+        assert_eq!(
+            step(
+                &Ok(domain::Time::default()),
+                StepDirection::Up,
+                domain::Time::default(),
+                time_increment
+            ),
+            Some(time(expected_time))
+        );
+        assert_eq!(
+            step(
+                &Ok(domain::Weight::default()),
+                StepDirection::Up,
+                domain::Weight::default(),
+                weight_increment
+            ),
+            Some(weight(expected_weight))
+        );
+    }
+
+    #[rstest]
+    #[case::reps_entered(Ok(reps(8)), domain::Reps::default(), 1)]
+    #[case::empty_without_prescription(Ok(domain::Reps::default()), domain::Reps::default(), 5)]
+    #[case::invalid_without_prescription(Err("reps must be an integer".to_string()), domain::Reps::default(), 5)]
+    #[case::empty_with_prescription(Ok(domain::Reps::default()), reps(10), 1)]
+    #[case::invalid_with_prescription(Err("reps must be an integer".to_string()), reps(10), 1)]
+    fn test_time_increment(
+        #[case] entered_reps: Result<domain::Reps, String>,
+        #[case] prescribed_reps: domain::Reps,
+        #[case] expected: u32,
+    ) {
+        assert_eq!(time_increment(&entered_reps, prescribed_reps), expected);
+    }
+
+    #[rstest]
+    #[case::no_equipment(vec![], 2500)]
+    #[case::barbell_and_dumbbell(vec![domain::Equipment::Barbell, domain::Equipment::Dumbbell], 2000)]
+    #[case::kettlebell_and_box(vec![domain::Equipment::Kettlebell, domain::Equipment::Box], 4000)]
+    #[case::pull_up_bar(vec![domain::Equipment::PullUpBar], 2500)]
+    fn test_weight_increment(#[case] equipment: Vec<domain::Equipment>, #[case] expected: u32) {
+        let exercises = [domain::Exercise {
+            equipment,
+            ..exercise(1, "A")
+        }];
+
+        assert_eq!(weight_increment(&exercises, 1.into()), expected);
+    }
+
+    #[test]
+    fn test_weight_increment_of_an_unknown_exercise() {
+        let exercises = [domain::Exercise {
+            equipment: vec![domain::Equipment::Dumbbell],
+            ..exercise(1, "A")
+        }];
+
+        assert_eq!(weight_increment(&exercises, 2.into()), 2500);
     }
 
     fn render_stepped_cells(
@@ -6297,7 +6648,7 @@ mod tests {
         })
     }
 
-    /// The reps and RPE cell of a set and the reps cell of a second set, all holding `validated`.
+    /// The cells of the fields of a set and the reps cell of a second set, all holding `validated`.
     #[component]
     fn SteppedCells(
         validated: Result<domain::Reps, String>,
@@ -6306,6 +6657,8 @@ mod tests {
         let focused_field = use_signal(|| focused);
         let cells = [
             (0, SteppedField::Reps),
+            (0, SteppedField::Time),
+            (0, SteppedField::Weight),
             (0, SteppedField::Rpe),
             (1, SteppedField::Reps),
         ];
@@ -6317,8 +6670,8 @@ mod tests {
                             element_idx,
                             field,
                             focused_field,
-                            can_step_up: step(&validated, StepDirection::Up, domain::Reps::default()).is_some(),
-                            can_step_down: step(&validated, StepDirection::Down, domain::Reps::default()).is_some(),
+                            can_step_up: step(&validated, StepDirection::Up, domain::Reps::default(), ()).is_some(),
+                            can_step_down: step(&validated, StepDirection::Down, domain::Reps::default(), ()).is_some(),
                             on_step: |_| {},
                             input { "aria-label": "{field.name()} {element_idx}" }
                         }
@@ -6328,17 +6681,24 @@ mod tests {
         }
     }
 
-    #[test]
-    fn test_steppers_are_shown_only_around_the_focused_field() {
-        let html = render_stepped_cells(Ok(reps(5)), Some((0, SteppedField::Rpe)));
+    #[rstest]
+    #[case::reps(SteppedField::Reps, "reps")]
+    #[case::time(SteppedField::Time, "time")]
+    #[case::weight(SteppedField::Weight, "weight")]
+    #[case::rpe(SteppedField::Rpe, "RPE")]
+    fn test_steppers_are_shown_only_around_the_focused_field(
+        #[case] field: SteppedField,
+        #[case] name: &str,
+    ) {
+        let html = render_stepped_cells(Ok(reps(5)), Some((0, field)));
 
         assert_eq!(
             all_attributes_of(&html, "step-up", "aria-label"),
-            vec!["Increase RPE"]
+            vec![format!("Increase {name}")]
         );
         assert_eq!(
             all_attributes_of(&html, "step-down", "aria-label"),
-            vec!["Decrease RPE"]
+            vec![format!("Decrease {name}")]
         );
     }
 

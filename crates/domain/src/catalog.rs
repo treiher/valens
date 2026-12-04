@@ -652,6 +652,15 @@ const EXERCISE_VARIANTS: [BaseExercise; 131] = [
                 ..ExerciseVariant::default()
             },
             ExerciseVariant {
+                name: "Dumbbell Single-Leg Romanian Deadlift",
+                aliases: &["Dumbbell Single-Leg Deadlift", "Dumbbell Single-Leg RDL"],
+                laterality: Some(Laterality::Unilateral),
+                equipment: Some(&[Equipment::Dumbbell]),
+                muscles: Some(HINGE_MUSCLES),
+                stretch: Some(&[(MuscleID::Hamstrings, Stimulus::PRIMARY)]),
+                ..ExerciseVariant::default()
+            },
+            ExerciseVariant {
                 name: "Dumbbell Stiff-Legged Deadlift",
                 aliases: &["Dumbbell Stiff-Leg Deadlift", "Dumbbell SLDL"],
                 equipment: Some(&[Equipment::Dumbbell]),

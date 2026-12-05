@@ -28,6 +28,7 @@ from valens.models import (
 
 # Muscle IDs mirror `MuscleID` in `crates/domain/src/exercise.rs`
 PECS = 11
+SERRATUS_ANTERIOR = 12
 TRAPS = 21
 LATS = 22
 FRONT_DELTS = 31
@@ -356,7 +357,13 @@ EXERCISES = {
     ),
     "Push Up": ExerciseDefinition(
         ExerciseType(reps=True, phases=(2, 1), weight=False, rpe=True),
-        ((PECS, PRIMARY), (FRONT_DELTS, PRIMARY), (TRICEPS, SECONDARY), (ABS, SECONDARY)),
+        (
+            (PECS, PRIMARY),
+            (FRONT_DELTS, PRIMARY),
+            (TRICEPS, SECONDARY),
+            (SERRATUS_ANTERIOR, SECONDARY),
+            (ABS, SECONDARY),
+        ),
         SHORT_REST,
         force=PUSH,
         mechanic=COMPOUND,
@@ -379,7 +386,12 @@ EXERCISES = {
     ),
     "Barbell Shoulder Press": ExerciseDefinition(
         ExerciseType(reps=True, phases=(), weight=True, rpe=True),
-        ((FRONT_DELTS, PRIMARY), (SIDE_DELTS, SECONDARY), (TRICEPS, SECONDARY)),
+        (
+            (FRONT_DELTS, PRIMARY),
+            (SIDE_DELTS, SECONDARY),
+            (TRICEPS, SECONDARY),
+            (SERRATUS_ANTERIOR, SECONDARY),
+        ),
         LONG_REST,
         force=PUSH,
         mechanic=COMPOUND,
@@ -390,7 +402,12 @@ EXERCISES = {
     ),
     "Dumbbell Shoulder Press": ExerciseDefinition(
         ExerciseType(reps=True, phases=(), weight=True, rpe=False),
-        ((FRONT_DELTS, PRIMARY), (SIDE_DELTS, SECONDARY), (TRICEPS, SECONDARY)),
+        (
+            (FRONT_DELTS, PRIMARY),
+            (SIDE_DELTS, SECONDARY),
+            (TRICEPS, SECONDARY),
+            (SERRATUS_ANTERIOR, SECONDARY),
+        ),
         REST,
         force=PUSH,
         mechanic=COMPOUND,

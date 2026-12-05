@@ -51,7 +51,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Hip flexors, hip rotators and serratus anterior
     - Stretches and mobility drills of the catalog
     - Calisthenics skills, their progressions and bodyweight exercises of the catalog
-    - Front, overhead and Zercher squats, close-grip bench press, sumo and trap bar deadlifts, dumbbell single-leg Romanian deadlift, barbell and one-arm dumbbell rows, triceps pushdowns, front raises, upright rows, reverse lunge, archer, diamond and pike push ups, chin up, straight-arm pulldown, sit up, reverse and bicycle crunches, hollow body hold, L-sit, Copenhagen plank, Pallof presses, wall sit and farmer's walks of the catalog
+    - Front, overhead and Zercher squats, close-grip bench press, sumo and trap bar deadlifts, dumbbell single-leg Romanian deadlift, barbell and one-arm dumbbell rows, triceps pushdowns, front raises, upright rows, landmine press, reverse lunge, archer, diamond and pike push ups, serratus punches, chin up, straight-arm pulldown, sit up, reverse and bicycle crunches, hollow body hold, L-sit, Copenhagen plank, Pallof presses, wall sit and farmer's walks of the catalog
     - Updating of custom exercises from catalog exercises known under another name, such as "bench press", spelled with hyphens, such as "pull-up", in the plural, such as "push ups", or without an apostrophe, such as "farmers walk", which the search also finds
     - Finding of catalog exercises by another name, such as "overhead press", shown next to the name
     - Choosing of the catalog exercise a custom exercise is updated from, also for exercises whose name matches no catalog exercise
@@ -109,6 +109,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Catalog exercise page:
     - Stretched muscles of the catalog exercises that stretch a muscle under load
     - Hip flexors as a worked muscle and compound mechanic of the leg raises
+    - Serratus anterior as a worked muscle of the push ups, the shoulder presses and the handstand push up
     - Name of the exercise in the navigation bar, replacing the title of the page
     - Muscles and properties of the exercise, each group under a caption of its own
     - Name of the kneeling barbell ab rollout, which reads "Barbell Kneeling Ab Rollout"

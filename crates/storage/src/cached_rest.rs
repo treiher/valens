@@ -643,6 +643,7 @@ impl<R: Remote, C: Cache> domain::TrainingSessionRepository for CachedREST<R, C>
 }
 
 #[cfg(test)]
+#[expect(clippy::unused_async_trait_impl)]
 mod tests {
     use std::{
         collections::{BTreeMap, BTreeSet},

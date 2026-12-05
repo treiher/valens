@@ -1703,9 +1703,8 @@ impl ExercisePlan {
                     continue;
                 }
                 ExerciseChoice::Catalog(catalog_name) => {
-                    let properties = catalog::exercise(&catalog_name)
-                        .map(ExerciseProperties::from)
-                        .unwrap_or_default();
+                    let properties =
+                        catalog::exercise(&catalog_name).map_or_default(ExerciseProperties::from);
                     (catalog_name, properties)
                 }
                 ExerciseChoice::New => {

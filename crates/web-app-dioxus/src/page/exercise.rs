@@ -470,7 +470,10 @@ fn view_training_sessions(
                 last: dates.iter().max().copied().unwrap_or_default(),
             };
             if *current_interval.read() == domain::Interval::default() {
-                current_interval.set(domain::init_interval(&dates, domain::DefaultInterval::_3M));
+                current_interval.set(domain::init_interval(
+                    &dates,
+                    domain::DefaultInterval::ThreeMonths,
+                ));
             }
             let interval = *current_interval.read();
             let training_sessions = training_sessions

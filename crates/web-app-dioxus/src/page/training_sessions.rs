@@ -46,7 +46,7 @@ pub fn TrainingSessions(tab: TrainingSessionsTab, muscle: Option<u8>, add: bool)
         }
     });
     let current_interval =
-        use_signal(|| domain::init_interval(&dates.read(), domain::DefaultInterval::_1M));
+        use_signal(|| domain::init_interval(&dates.read(), domain::DefaultInterval::OneMonth));
     let all = *use_memo(move || domain::Interval {
         first: dates.read().iter().min().copied().unwrap_or_default(),
         last: dates.read().iter().max().copied().unwrap_or_default(),
@@ -449,15 +449,13 @@ pub async fn start_training_session_once(routine: &domain::Routine, date: NaiveD
 /// Creates a training session on `date`, prefilled with the elements of `routine`, and navigates
 /// to it.
 async fn start_training_session(routine: Option<&domain::Routine>, date: NaiveDate) {
-    let elements = routine
-        .map(|routine| {
-            routine
-                .sections
-                .iter()
-                .flat_map(domain::RoutinePart::to_training_session_elements)
-                .collect::<Vec<_>>()
-        })
-        .unwrap_or_default();
+    let elements = routine.map_or_default(|routine| {
+        routine
+            .sections
+            .iter()
+            .flat_map(domain::RoutinePart::to_training_session_elements)
+            .collect::<Vec<_>>()
+    });
     match DOMAIN_SERVICE()
         .create_training_session(
             routine.map_or_else(domain::RoutineID::nil, |routine| routine.id),
@@ -818,7 +816,7 @@ mod tests {
         let list = render_training_sessions(web_app::Settings::default(), TestCache::default);
         let charts = render_charts(TestCache::default);
 
-        assert!(rows_of(&list, "table").is_empty());
+        assert_eq!(rows_of(&list, "table"), Vec::<Vec<String>>::new());
         assert!(!contains(&charts, "chart"));
     }
 

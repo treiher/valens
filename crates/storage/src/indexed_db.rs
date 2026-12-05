@@ -471,6 +471,7 @@ impl crate::cached_rest::Cache for IndexedDB {
     }
 }
 
+#[expect(clippy::unused_async_trait_impl)]
 impl domain::SessionRepository for IndexedDB {
     async fn request_session(&self, _: domain::Name) -> Result<domain::User, domain::ReadError> {
         panic!("unsupported")
@@ -516,6 +517,7 @@ impl domain::SessionRepository for IndexedDB {
     }
 }
 
+#[expect(clippy::unused_async_trait_impl)]
 impl domain::UserRepository for IndexedDB {
     async fn read_users(&self) -> Result<Vec<domain::User>, domain::ReadError> {
         panic!("unsupported")
@@ -550,6 +552,7 @@ impl domain::UserRepository for IndexedDB {
     }
 }
 
+#[expect(clippy::unused_async_trait_impl)]
 impl domain::BodyWeightRepository for IndexedDB {
     async fn sync_body_weight(&self) -> Result<Vec<domain::BodyWeight>, domain::SyncError> {
         panic!("unsupported")
@@ -594,6 +597,7 @@ impl domain::BodyWeightRepository for IndexedDB {
     }
 }
 
+#[expect(clippy::unused_async_trait_impl)]
 impl domain::BodyFatRepository for IndexedDB {
     async fn sync_body_fat(&self) -> Result<Vec<domain::BodyFat>, domain::SyncError> {
         panic!("unsupported")
@@ -628,6 +632,7 @@ impl domain::BodyFatRepository for IndexedDB {
     }
 }
 
+#[expect(clippy::unused_async_trait_impl)]
 impl domain::PeriodRepository for IndexedDB {
     async fn sync_period(&self) -> Result<Vec<domain::Period>, domain::SyncError> {
         panic!("unsupported")
@@ -662,6 +667,7 @@ impl domain::PeriodRepository for IndexedDB {
     }
 }
 
+#[expect(clippy::unused_async_trait_impl)]
 impl domain::ExerciseRepository for IndexedDB {
     async fn sync_exercises(&self) -> Result<Vec<domain::Exercise>, domain::SyncError> {
         panic!("unsupported")
@@ -702,6 +708,7 @@ impl domain::ExerciseRepository for IndexedDB {
     }
 }
 
+#[expect(clippy::unused_async_trait_impl)]
 impl domain::RoutineRepository for IndexedDB {
     async fn sync_routines(&self) -> Result<Vec<domain::Routine>, domain::SyncError> {
         panic!("unsupported")
@@ -758,6 +765,7 @@ impl domain::RoutineRepository for IndexedDB {
     }
 }
 
+#[expect(clippy::unused_async_trait_impl)]
 impl domain::ScheduleRepository for IndexedDB {
     async fn sync_schedule(&self) -> Result<domain::Schedule, domain::SyncError> {
         panic!("unsupported")
@@ -795,6 +803,7 @@ impl domain::ScheduleRepository for IndexedDB {
     }
 }
 
+#[expect(clippy::unused_async_trait_impl)]
 impl domain::TrainingSessionRepository for IndexedDB {
     async fn sync_training_sessions(
         &self,
@@ -1362,9 +1371,7 @@ impl From<RoutinePart> for domain::RoutinePart {
                     countdown: countdown.unwrap_or_else(|| {
                         exercise_id.is_some() && derived_countdown(reps, tempo, automatic)
                     }),
-                    exercise_id: exercise_id
-                        .map(domain::ExerciseID::from)
-                        .unwrap_or_default(),
+                    exercise_id: exercise_id.map_or_default(domain::ExerciseID::from),
                     reps,
                     tempo,
                     weight: unwrap_or_default_warn(
@@ -1739,8 +1746,7 @@ impl From<TrainingSessionElement> for domain::TrainingSessionElement {
                     })
                     .unwrap_or_default();
                 let target_tempo = target_tempo
-                    .map(|tempo| to_tempo(&tempo, "invalid target tempo in stored set"))
-                    .unwrap_or_default();
+                    .map_or_default(|tempo| to_tempo(&tempo, "invalid target tempo in stored set"));
                 domain::TrainingSessionElement::Set {
                     exercise_id: exercise_id.into(),
                     side: side

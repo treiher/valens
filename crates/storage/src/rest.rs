@@ -280,7 +280,7 @@ impl<T> Conditional<T> {
 enum FetchError {
     #[error("no connection")]
     NoConnection,
-    #[error("{status} {status_text}{}", body.as_ref().filter(|body| !body.is_empty()).map(|body| format!(": {body}")).unwrap_or_default())]
+    #[error("{status} {status_text}{}", body.as_ref().filter(|body| !body.is_empty()).map_or_default(|body| format!(": {body}")))]
     Response {
         status: u16,
         status_text: String,
@@ -1607,8 +1607,7 @@ impl From<RoutinePart> for domain::RoutinePart {
             } => domain::RoutinePart::RoutineActivity {
                 exercise_id: exercise_id
                     .map(u128::from)
-                    .map(domain::ExerciseID::from)
-                    .unwrap_or_default(),
+                    .map_or_default(domain::ExerciseID::from),
                 reps: domain::Reps::new(reps).unwrap_or_default(),
                 tempo: to_tempo(&tempo),
                 weight: domain::Weight::new(weight).unwrap_or_default(),
@@ -2002,9 +2001,7 @@ impl From<TrainingSessionElement> for domain::TrainingSessionElement {
                 target_reps: target_reps
                     .and_then(|r| domain::Reps::new(r).ok())
                     .unwrap_or_default(),
-                target_tempo: target_tempo
-                    .map(|tempo| to_tempo(&tempo))
-                    .unwrap_or_default(),
+                target_tempo: target_tempo.map_or_default(|tempo| to_tempo(&tempo)),
                 target_weight: target_weight
                     .and_then(|w| domain::Weight::new(w).ok())
                     .unwrap_or_default(),
@@ -2060,6 +2057,7 @@ fn to_tempo(phases: &[u32]) -> domain::Tempo {
 }
 
 #[cfg(test)]
+#[expect(clippy::unused_async_trait_impl)]
 mod tests {
 
     use chrono::NaiveDate;

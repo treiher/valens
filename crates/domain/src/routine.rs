@@ -611,13 +611,12 @@ impl RoutinePart {
             RoutinePart::RoutineActivity { exercise_id, .. } => exercises
                 .iter()
                 .find(|e| e.id == *exercise_id)
-                .map(|e| {
+                .map_or_default(|e| {
                     e.muscle_stimulus()
                         .iter()
                         .map(|(muscle_id, stimulus)| (*muscle_id, *stimulus))
                         .collect()
-                })
-                .unwrap_or_default(),
+                }),
         }
     }
 

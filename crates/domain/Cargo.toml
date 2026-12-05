@@ -10,7 +10,6 @@ publish = false
 testing = []
 
 [dependencies]
-anyhow = { workspace = true }
 chrono = { workspace = true, default-features = false, features = ["clock"] }
 derive_more = { version = "2.0.1", features = ["as_ref", "deref", "display", "into", "from"] }
 log = { workspace = true }

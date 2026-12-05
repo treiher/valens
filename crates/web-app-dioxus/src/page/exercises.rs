@@ -86,8 +86,7 @@ pub fn replacement_filter(
     exercises
         .iter()
         .find(|exercise| exercise.id == exercise_id)
-        .map(domain::ExerciseFilter::primary_muscles_of)
-        .unwrap_or_default()
+        .map_or_default(domain::ExerciseFilter::primary_muscles_of)
 }
 
 #[component]
@@ -1076,10 +1075,9 @@ fn muscle_toggle(
                     muscles
                         .iter()
                         .find(|em| em.muscle_id == *m)
-                        .map(|em| {
+                        .map_or_default(|em| {
                             multi_toggle_state(domain::StimulusLevel::from_stimulus(value(em)))
-                        })
-                        .unwrap_or_default(),
+                        }),
                 )
             })
             .collect::<Vec<_>>(),
@@ -2231,7 +2229,7 @@ mod tests {
                 .count(),
             1
         );
-        assert!(!text_of(&html, "table").is_empty());
+        assert_ne!(text_of(&html, "table"), "");
     }
 
     #[test]

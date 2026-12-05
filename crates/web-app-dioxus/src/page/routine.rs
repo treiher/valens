@@ -2140,7 +2140,10 @@ mod tests {
     ) {
         let html = render_activity_dialog(part, |_| {});
 
-        assert!(disabled_texts_of(&html, "button-select-automatic").is_empty());
+        assert_eq!(
+            disabled_texts_of(&html, "button-select-automatic"),
+            Vec::<String>::new()
+        );
         assert!(!contains(&html, "button-select-countdown"));
     }
 

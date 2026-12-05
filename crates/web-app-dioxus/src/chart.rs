@@ -92,10 +92,10 @@ fn interval_buttons(
     };
     let zoom_in = current.first + Duration::days(6) <= current.last - duration / 2;
     vec![
-        fixed("1M", domain::DefaultInterval::_1M),
-        fixed("3M", domain::DefaultInterval::_3M),
-        fixed("6M", domain::DefaultInterval::_6M),
-        fixed("1Y", domain::DefaultInterval::_1Y),
+        fixed("1M", domain::DefaultInterval::OneMonth),
+        fixed("3M", domain::DefaultInterval::ThreeMonths),
+        fixed("6M", domain::DefaultInterval::SixMonths),
+        fixed("1Y", domain::DefaultInterval::OneYear),
         IntervalButton {
             name: "NOW",
             interval: domain::Interval {
@@ -577,7 +577,7 @@ mod tests {
 
         let active = interval_buttons(
             domain::Interval {
-                first: today - Duration::days(domain::DefaultInterval::_3M as i64),
+                first: today - Duration::days(domain::DefaultInterval::ThreeMonths as i64),
                 last: today,
             },
             all,

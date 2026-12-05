@@ -419,12 +419,9 @@ pub fn plot(
                     PlotType::Area(color, opacity) => {
                         if values_low.is_none() {
                             let data = AreaSeries::new(
-                                values_high
-                                    .as_ref()
-                                    .map(|values| {
-                                        values.iter().map(|(x, y)| (*x, *y)).collect::<Vec<_>>()
-                                    })
-                                    .unwrap_or_default(),
+                                values_high.as_ref().map_or_default(|values| {
+                                    values.iter().map(|(x, y)| (*x, *y)).collect::<Vec<_>>()
+                                }),
                                 0.0,
                                 Palette99::pick(color).mix(opacity),
                             );
@@ -435,16 +432,13 @@ pub fn plot(
                             }
                         } else {
                             let data = Polygon::new(
-                                values_high
-                                    .as_ref()
-                                    .map(|values| {
-                                        values
-                                            .iter()
-                                            .chain(values_low.iter().flatten())
-                                            .map(|(x, y)| (*x, *y))
-                                            .collect::<Vec<_>>()
-                                    })
-                                    .unwrap_or_default(),
+                                values_high.as_ref().map_or_default(|values| {
+                                    values
+                                        .iter()
+                                        .chain(values_low.iter().flatten())
+                                        .map(|(x, y)| (*x, *y))
+                                        .collect::<Vec<_>>()
+                                }),
                                 Palette99::pick(color).mix(opacity),
                             );
                             if plot_data.params.secondary {
@@ -856,7 +850,7 @@ mod tests {
     #[test]
     fn test_plot_data_min_avg_max() {
         let [area, line] = plot_data_min_avg_max(
-            &[(date(1), 1.0), (date(1), 3.0), (date(2), 5.0)],
+            &[(date(1), 1.0_f32), (date(1), 3.0), (date(2), 5.0)],
             domain::Interval {
                 first: date(1),
                 last: date(1),
@@ -875,7 +869,7 @@ mod tests {
     fn test_labeled_min_avg_max() {
         let series = labeled_min_avg_max(
             "load",
-            &[(date(1), 1.0)],
+            &[(date(1), 1.0_f32)],
             domain::Interval {
                 first: date(1),
                 last: date(1),

@@ -1170,7 +1170,7 @@ impl TrainingSession {
             .find(|run| run.end > element_idx)
             .or_else(|| runs.first());
 
-        run.map(|run| {
+        run.map_or_default(|run| {
             groups(&self.elements[run.clone()])
                 .into_iter()
                 .map(|group| (group.start + run.start..group.end + run.start).collect::<Vec<_>>())
@@ -1182,7 +1182,6 @@ impl TrainingSession {
                 })
                 .collect()
         })
-        .unwrap_or_default()
     }
 
     /// For every set, its position among the sets of the same exercise, keyed by the index of the
@@ -1509,8 +1508,7 @@ impl TrainingSessionElement {
     #[must_use]
     pub fn to_string(&self, show_tut: bool, show_rpe: bool) -> String {
         self.set()
-            .map(|set| set.to_string(show_tut, show_rpe))
-            .unwrap_or_default()
+            .map_or_default(|set| set.to_string(show_tut, show_rpe))
     }
 
     #[must_use]

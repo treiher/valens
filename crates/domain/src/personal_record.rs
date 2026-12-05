@@ -966,9 +966,7 @@ mod tests {
 
         assert_eq!(
             records.record_sets(3.into()),
-            expected
-                .map(|kind| BTreeMap::from([(0, kind)]))
-                .unwrap_or_default()
+            expected.map_or_default(|kind| BTreeMap::from([(0, kind)]))
         );
     }
 

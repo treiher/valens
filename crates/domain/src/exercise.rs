@@ -425,8 +425,7 @@ pub fn catalog_search_term(name: &Name) -> String {
         })
         .max_by_key(|candidate| candidate.name.len())
         .or_else(|| best_match(&name, &CATALOG_NAMES, |_, _| true).map(|(candidate, _)| candidate))
-        .map(|candidate| candidate.spelling.to_string())
-        .unwrap_or_default()
+        .map_or_default(|candidate| candidate.spelling.to_string())
 }
 
 /// Find the catalog exercise a name matches.
@@ -3273,7 +3272,7 @@ mod tests {
         let mut distinct_names = HashSet::new();
 
         for name in names {
-            assert!(!name.is_empty());
+            assert_ne!(name, "");
             assert!(distinct_names.insert(name));
         }
     }

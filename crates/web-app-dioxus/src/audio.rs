@@ -57,8 +57,8 @@ pub fn Metronome(metronome: Store<MetronomeService>) -> Element {
 #[component]
 fn MetronomeControls(metronome: Store<MetronomeService>, is_playable: bool) -> Element {
     let is_active = metronome.read().is_active();
-    let _wake_lock = use_hook(|| Rc::new(RefCell::new(None::<Rc<WakeLock>>)));
-    *_wake_lock.borrow_mut() = is_active.then(wake_lock::hold);
+    let held_wake_lock = use_hook(|| Rc::new(RefCell::new(None::<Rc<WakeLock>>)));
+    *held_wake_lock.borrow_mut() = is_active.then(wake_lock::hold);
 
     rsx! {
         PhaseBar {
@@ -1442,17 +1442,17 @@ mod tests {
         let starts = beep_starts(5., 0., 5.);
         assert_eq!(starts.len(), 3);
         assert_approx_eq!(starts[0], 3., 1e-9);
-        assert!(beep_starts(0., 0., SCHEDULE_LOOKAHEAD).is_empty());
+        assert_eq!(beep_starts(0., 0., SCHEDULE_LOOKAHEAD), Vec::<f64>::new());
     }
 
     #[test]
     fn scheduled_beeps_stays_within_window() {
-        assert!(beep_starts(90., 0., SCHEDULE_LOOKAHEAD).is_empty());
+        assert_eq!(beep_starts(90., 0., SCHEDULE_LOOKAHEAD), Vec::<f64>::new());
     }
 
     #[test]
     fn scheduled_beeps_excludes_lower_and_includes_upper_bound() {
-        assert!(beep_starts(100., 90., 90.1).is_empty());
+        assert_eq!(beep_starts(100., 90., 90.1), Vec::<f64>::new());
         assert_eq!(beep_starts(100., 89.9, 90.).len(), 2);
     }
 

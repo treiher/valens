@@ -95,7 +95,7 @@ mod tests {
         });
 
         assert!(!all_text_of(&html, "caption").contains(&"Worked muscles".to_string()));
-        assert!(all_text_of(&html, "muscle-tag").is_empty());
+        assert_eq!(all_text_of(&html, "muscle-tag"), Vec::<String>::new());
         assert_eq!(
             all_text_of(&html, "stretch-tag"),
             vec!["Hip Flexors", "Quads"]
@@ -122,7 +122,7 @@ mod tests {
         });
 
         assert!(!all_text_of(&html, "caption").contains(&"Other names".to_string()));
-        assert!(all_text_of(&html, "other-name").is_empty());
+        assert_eq!(all_text_of(&html, "other-name"), Vec::<String>::new());
     }
 
     #[test]

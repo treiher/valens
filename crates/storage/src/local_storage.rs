@@ -12,6 +12,7 @@ const KEY_SETTINGS: &str = "settings";
 const KEY_ONGOING_TRAINING_SESSION: &str = "ongoing training session";
 const KEY_LOG: &str = "log";
 
+#[expect(clippy::unused_async_trait_impl)]
 impl SettingsRepository for LocalStorage {
     async fn read_settings(&self) -> Result<Settings, String> {
         match gloo_storage::LocalStorage::get(KEY_SETTINGS) {
@@ -29,6 +30,7 @@ impl SettingsRepository for LocalStorage {
     }
 }
 
+#[expect(clippy::unused_async_trait_impl)]
 impl OngoingTrainingSessionRepository for LocalStorage {
     async fn read_ongoing_training_session(
         &self,

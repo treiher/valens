@@ -19,10 +19,10 @@ impl From<std::ops::RangeInclusive<NaiveDate>> for Interval {
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum DefaultInterval {
-    _1M = 30,
-    _3M = 91,
-    _6M = 182,
-    _1Y = 365,
+    OneMonth = 30,
+    ThreeMonths = 91,
+    SixMonths = 182,
+    OneYear = 365,
     Now,
     All,
 }
@@ -282,20 +282,20 @@ mod tests {
     #[rstest]
     #[case::no_dates(
         &[],
-        DefaultInterval::_1M,
-        *TODAY - Duration::days(DefaultInterval::_1M as i64),
+        DefaultInterval::OneMonth,
+        *TODAY - Duration::days(DefaultInterval::OneMonth as i64),
         *TODAY
     )]
     #[case::last_date_inside_default_interval(
-        &[*TODAY - Duration::days(DefaultInterval::_1M as i64 - 2)],
-        DefaultInterval::_1M,
-        *TODAY - Duration::days(DefaultInterval::_1M as i64),
+        &[*TODAY - Duration::days(DefaultInterval::OneMonth as i64 - 2)],
+        DefaultInterval::OneMonth,
+        *TODAY - Duration::days(DefaultInterval::OneMonth as i64),
         *TODAY
     )]
     #[case::last_date_outside_default_interval(
-        &[*TODAY - Duration::days(DefaultInterval::_1M as i64 + 42)],
-        DefaultInterval::_1M,
-        *TODAY - Duration::days(DefaultInterval::_1M as i64 + 42),
+        &[*TODAY - Duration::days(DefaultInterval::OneMonth as i64 + 42)],
+        DefaultInterval::OneMonth,
+        *TODAY - Duration::days(DefaultInterval::OneMonth as i64 + 42),
         *TODAY
     )]
     #[case::default_interval_all(

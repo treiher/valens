@@ -57,7 +57,7 @@ fn view_muscle_selector(muscle: Option<domain::MuscleID>) -> Element {
                         for (value, name) in options {
                             option {
                                 "data-testid": "muscle-option",
-                                value: value.map(|m| (m as u8).to_string()).unwrap_or_default(),
+                                value: value.map_or_default(|m| (m as u8).to_string()),
                                 selected: value == muscle,
                                 "{name}"
                             }

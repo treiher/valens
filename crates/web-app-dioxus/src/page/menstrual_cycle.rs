@@ -31,7 +31,7 @@ pub fn MenstrualCycle(add: bool) -> Element {
         }
     });
     let current_interval =
-        use_signal(|| domain::init_interval(&dates.read(), domain::DefaultInterval::_3M));
+        use_signal(|| domain::init_interval(&dates.read(), domain::DefaultInterval::ThreeMonths));
     let all = *use_memo(move || domain::Interval {
         first: dates.read().iter().min().copied().unwrap_or_default(),
         last: dates.read().iter().max().copied().unwrap_or_default(),

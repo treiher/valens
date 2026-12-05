@@ -262,8 +262,8 @@ mod tests {
 
     #[test]
     fn ladder_of_an_invalid_start_weight_is_empty() {
-        assert!(ladder(1000.0, 20.0, 2.0).is_empty());
-        assert!(ladder(-1.0, 20.0, 2.0).is_empty());
+        assert_eq!(ladder(1000.0, 20.0, 2.0), vec![]);
+        assert_eq!(ladder(-1.0, 20.0, 2.0), vec![]);
     }
 
     #[test]

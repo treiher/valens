@@ -1,3 +1,5 @@
+#![expect(clippy::unused_async_trait_impl)]
+
 use std::{
     collections::VecDeque,
     sync::{Arc, Mutex, MutexGuard, PoisonError},

@@ -1463,13 +1463,13 @@ mod tests {
             long_term_load: vec![(from_num_days(0), 8.0)],
         };
 
-        assert!(!training_stats.short_term_load.is_empty());
-        assert!(!training_stats.long_term_load.is_empty());
+        assert_ne!(training_stats.short_term_load, vec![]);
+        assert_ne!(training_stats.long_term_load, vec![]);
 
         training_stats.clear();
 
-        assert!(training_stats.short_term_load.is_empty());
-        assert!(training_stats.long_term_load.is_empty());
+        assert_eq!(training_stats.short_term_load, vec![]);
+        assert_eq!(training_stats.long_term_load, vec![]);
     }
 
     #[rstest]
@@ -1722,7 +1722,10 @@ mod tests {
         #[case] drop_percentage: f32,
         #[case] increment: f32,
     ) {
-        assert!(drop_set_weights(start_weight, drop_percentage, increment).is_empty());
+        assert_eq!(
+            drop_set_weights(start_weight, drop_percentage, increment),
+            vec![]
+        );
     }
 
     #[rstest]
@@ -1735,7 +1738,10 @@ mod tests {
         #[case] drop_percentage: f32,
         #[case] increment: f32,
     ) {
-        assert!(drop_set_weights(start_weight, drop_percentage, increment).is_empty());
+        assert_eq!(
+            drop_set_weights(start_weight, drop_percentage, increment),
+            vec![]
+        );
     }
 
     #[rstest]
@@ -1748,7 +1754,7 @@ mod tests {
         #[case] increment: f32,
     ) {
         let weights = drop_set_weights(start_weight, drop_percentage, increment);
-        assert!(!weights.is_empty());
+        assert_ne!(weights, vec![]);
         assert!(weights.first().unwrap() < &start_weight);
         for pair in weights.windows(2) {
             assert!(pair[1] < pair[0], "weights must strictly decrease");

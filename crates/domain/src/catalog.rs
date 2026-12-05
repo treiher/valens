@@ -3675,7 +3675,7 @@ mod tests {
             }
 
             if name.as_ref().contains("One-") || name.as_ref().contains("Single-Leg") {
-                assert!(exercise.laterality == Laterality::Unilateral);
+                assert_eq!(exercise.laterality, Laterality::Unilateral);
             }
 
             for name in

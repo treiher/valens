@@ -319,8 +319,7 @@ fn TrainingSessionInner(id: domain::TrainingSessionID) -> Element {
             let carried = carried_inputs
                 .take()
                 .filter(|carried| carried.elements == training_session.elements)
-                .map(|carried| carried.values)
-                .unwrap_or_default();
+                .map_or_default(|carried| carried.values);
             field_values.set(
                 training_session
                     .elements
@@ -1473,8 +1472,7 @@ fn view_form(
             let notes = exercises
                 .iter()
                 .find(|e| e.id == *id)
-                .map(|e| e.notes.clone())
-                .unwrap_or_default();
+                .map_or_default(|e| e.notes.clone());
             let notes_are_empty = notes.is_empty();
             let note = training_session.exercise_notes.get(id).cloned().unwrap_or_default();
             let note_is_empty = note.is_empty();

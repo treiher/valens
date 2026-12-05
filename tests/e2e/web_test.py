@@ -17,6 +17,7 @@ from playwright.sync_api import (
     Browser,
     Dialog,
     Page,
+    Request,
     Route,
     TimeoutError as PlaywrightTimeoutError,
     ViewportSize,
@@ -55,6 +56,7 @@ from .pages import (
     LoginPage,
     MenstrualCyclePage,
     MetronomeTimerStopwatchDialog,
+    NotFoundPage,
     OneRepMaxCalculatorDialog,
     ProfileDialog,
     RoutinePage,
@@ -5345,6 +5347,285 @@ def test_timed_out_synchronization_reported_as_unreachable(browser: Browser) -> 
         p.notification.expect_reason("Server unreachable", timeout=15_000)
         p.notification.expect_action("Synchronize")
         p.notification.expect_warning()
+    finally:
+        context.close()
+
+
+def test_automatic_synchronization_on_return_to_the_app(browser: Browser) -> None:
+    routine = USER.routines[0]
+
+    with page_without_service_worker(browser) as page:
+        page.clock.install(time=datetime.now(UTC))
+        login(page)
+        p = RoutinesPage(page)
+        p.goto()
+        p.navbar.expect_synchronization_to_be_finished()
+
+        rename_routine_on_another_device(browser, routine.id, "Renamed elsewhere")
+        page.clock.set_system_time(datetime.now(UTC) + timedelta(minutes=1, seconds=1))
+        p.return_to_app()
+
+        p.expect_routine("Renamed elsewhere")
+
+
+def test_automatic_synchronization_skipped_within_a_minute(browser: Browser) -> None:
+    with page_without_service_worker(browser) as page:
+        login(page)
+        p = RoutinesPage(page)
+        p.goto()
+        p.navbar.expect_synchronization_to_be_finished()
+
+        with recorded_api_requests(page) as requests:
+            p.return_to_app()
+            page.wait_for_timeout(1000)
+
+        assert requests == []
+
+
+def test_automatic_synchronization_on_restored_connection(browser: Browser) -> None:
+    routine = USER.routines[0]
+
+    with page_without_service_worker(browser) as page:
+        login(page)
+        p = RoutinesPage(page)
+        p.goto()
+        p.navbar.expect_synchronization_to_be_finished()
+
+        rename_routine_on_another_device(browser, routine.id, "Renamed elsewhere")
+        # The previous run started less than a minute ago, which delays only a return to the app
+        page.context.set_offline(True)
+        page.context.set_offline(False)
+
+        p.expect_routine("Renamed elsewhere")
+
+
+def test_automatic_synchronization_skipped_while_offline(browser: Browser) -> None:
+    with page_without_service_worker(browser) as page:
+        page.clock.install(time=datetime.now(UTC))
+        login(page)
+        p = RoutinesPage(page)
+        p.goto()
+        p.navbar.expect_synchronization_to_be_finished()
+
+        page.context.set_offline(True)
+        try:
+            page.clock.set_system_time(datetime.now(UTC) + timedelta(minutes=1, seconds=1))
+            p.return_to_app()
+            page.wait_for_timeout(1000)
+
+            p.notification.expect_hidden()
+        finally:
+            page.context.set_offline(False)
+
+
+def test_automatic_synchronization_skipped_during_a_training_session(browser: Browser) -> None:
+    with page_during_a_training_session(browser) as page:
+        p = HomePage(page)
+        page.clock.set_system_time(datetime.now(UTC) + timedelta(minutes=1, seconds=1))
+
+        with recorded_api_requests(page) as requests:
+            p.return_to_app()
+            page.wait_for_timeout(1000)
+
+        assert requests == []
+
+
+def test_automatic_synchronization_during_a_training_session_left_for_hours(
+    browser: Browser,
+) -> None:
+    with page_during_a_training_session(browser) as page:
+        p = HomePage(page)
+        page.clock.set_system_time(datetime.now(UTC) + timedelta(hours=2, minutes=1))
+
+        with page.expect_request(re.compile(r"/api/")):
+            p.return_to_app()
+
+
+def test_automatic_synchronization_stopped_after_sign_out(browser: Browser) -> None:
+    with page_without_service_worker(browser) as page:
+        page.clock.install(time=datetime.now(UTC))
+        login(page)
+        home = HomePage(page)
+        home.expect_page()
+        home.navbar.expect_synchronization_to_be_finished()
+        home.navbar.logout()
+        p = LoginPage(page)
+        p.expect_page()
+        page.wait_for_load_state("networkidle")
+
+        page.clock.set_system_time(datetime.now(UTC) + timedelta(minutes=1, seconds=1))
+        with recorded_api_requests(page) as requests:
+            p.return_to_app()
+            page.wait_for_timeout(1000)
+
+        assert requests == []
+
+
+def test_automatic_synchronization_repeated_after_a_run_stalled_before_the_connection_returned(
+    browser: Browser,
+) -> None:
+    routine = USER.routines[0]
+
+    with page_without_service_worker(browser) as page:
+        login(page)
+        p = RoutinesPage(page)
+        p.goto()
+        p.navbar.expect_synchronization_to_be_finished()
+
+        stalled = True
+
+        def stall_reads(route: Route) -> None:
+            # Leave the reads of the run before the restored connection unanswered, so the run
+            # runs into its timeout
+            if route.request.method != "GET" or not stalled:
+                route.continue_()
+
+        page.route("**/api/**", stall_reads)
+        p.navbar.refresh_data()
+        p.navbar.expect_synchronization_in_progress()
+
+        rename_routine_on_another_device(browser, routine.id, "Renamed elsewhere")
+        stalled = False
+        p.report_restored_connection()
+
+        # Allow for the request timeout of the frontend plus margin
+        p.expect_routine("Renamed elsewhere", timeout=15_000)
+
+
+def test_automatic_synchronization_repeated_after_a_manual_run_survives_leaving_the_navbar(
+    browser: Browser,
+) -> None:
+    routine = USER.routines[0]
+
+    with page_without_service_worker(browser) as page:
+        login(page)
+        p = RoutinesPage(page)
+        p.goto()
+        p.navbar.expect_synchronization_to_be_finished()
+
+        manual_run_reads: dict[str, Route] = {}
+        repeated_run_reads: list[Route] = []
+        restored = False
+        released = False
+
+        def hold_reads(route: Route) -> None:
+            # Fail the reads of the manual run once the connection is restored, and hold those of
+            # the run started after it until the page without the navbar is shown
+            request = route.request
+            if request.method != "GET" or released:
+                route.continue_()
+            elif request.url in manual_run_reads:
+                repeated_run_reads.append(route)
+            else:
+                manual_run_reads[request.url] = route
+                if restored:
+                    route.abort()
+
+        def is_repeated_run_read(request: Request) -> bool:
+            return (
+                request.method == "GET"
+                and request.url in manual_run_reads
+                and manual_run_reads[request.url].request is not request
+            )
+
+        page.route("**/api/**", hold_reads)
+        p.navbar.refresh_data()
+        p.navbar.expect_synchronization_in_progress()
+
+        rename_routine_on_another_device(browser, routine.id, "Renamed elsewhere")
+        with page.expect_request(is_repeated_run_read):
+            p.report_restored_connection()
+            restored = True
+            for route in list(manual_run_reads.values()):
+                route.abort()
+
+        NotFoundPage(page).open_in_app()
+        released = True
+        for route in repeated_run_reads:
+            route.continue_()
+        page.go_back()
+
+        p.expect_routine("Renamed elsewhere")
+        p.navbar.expect_synchronization_to_be_finished()
+
+
+def test_automatic_synchronization_shows_no_loading_view_for_an_empty_collection(
+    browser: Browser,
+) -> None:
+    with page_without_service_worker(browser) as page:
+        login_page = LoginPage(page)
+        login_page.goto()
+        login_page.login(USERNAMES[1])
+        p = BodyFatPage(page)
+        p.goto()
+        p.navbar.expect_synchronization_to_be_finished()
+        p.expect_loading_to_be_finished()
+
+        p.observe_loading()
+        with page.expect_response(re.compile(r"/api/body_fat")):
+            p.navbar.refresh_data()
+        p.navbar.expect_synchronization_to_be_finished()
+
+        p.expect_no_loading_observed()
+
+
+@contextmanager
+def page_without_service_worker(browser: Browser) -> Generator[Page, None, None]:
+    # Block the service worker so the API requests it would otherwise handle are seen by the page
+    context = browser.new_context(service_workers="block")
+    try:
+        page = context.new_page()
+        # Without offline emulation, `navigator.onLine` reflects the host's network interfaces,
+        # which is false in a sandbox without one. Toggling the emulation makes it report true. It
+        # applies only to pages that exist at the time of the toggle.
+        context.set_offline(True)
+        context.set_offline(False)
+        yield page
+    finally:
+        context.close()
+
+
+@contextmanager
+def page_during_a_training_session(browser: Browser) -> Generator[Page, None, None]:
+    """Show the home page with an ongoing training session, the clock installed."""
+
+    with page_without_service_worker(browser) as page:
+        page.clock.install(time=datetime.now(UTC))
+        login(page)
+        training_sessions = TrainingSessionsPage(page)
+        training_sessions.goto()
+        training_sessions.add_training_session(USER.routines[-1].name)
+        TrainingSessionPage(page, 0).expect_end_training_session_visible()
+
+        home = HomePage(page)
+        home.goto()
+        home.activity_bar.expect_visible()
+        home.navbar.expect_synchronization_to_be_finished()
+        yield page
+
+
+@contextmanager
+def recorded_api_requests(page: Page) -> Generator[list[str], None, None]:
+    requests: list[str] = []
+
+    def record(request: Request) -> None:
+        if "/api/" in request.url:
+            requests.append(request.url)
+
+    page.on("request", record)
+    try:
+        yield requests
+    finally:
+        page.remove_listener("request", record)
+
+
+def rename_routine_on_another_device(browser: Browser, routine_id: int, name: str) -> None:
+    context = browser.new_context()
+    try:
+        assert context.request.post(f"{BASE_URL}/api/session", data={"name": USERNAMES[0]}).ok
+        assert context.request.patch(
+            f"{BASE_URL}/api/routines/{routine_id}", data={"name": name}
+        ).ok
     finally:
         context.close()
 

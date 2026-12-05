@@ -11,6 +11,8 @@ use web_sys::{
     wasm_bindgen::{JsCast, JsValue, closure::Closure},
 };
 
+use crate::window;
+
 thread_local! {
     static WAKE_LOCK: RefCell<Weak<WakeLock>> = const { RefCell::new(Weak::new()) };
 }
@@ -130,15 +132,6 @@ fn request_wake_lock() -> Option<js_sys::Promise> {
         .ok()?
         .dyn_into::<js_sys::Promise>()
         .ok()
-}
-
-/// The window, or `None` off wasm, where accessing the browser APIs panics.
-fn window() -> Option<web_sys::Window> {
-    if cfg!(target_arch = "wasm32") {
-        web_sys::window()
-    } else {
-        None
-    }
 }
 
 fn release(sentinel: &JsValue) {

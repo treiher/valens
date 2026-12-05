@@ -15,6 +15,7 @@ from .menstrual_cycle import MenstrualCyclePage as MenstrualCyclePage
 from .metronome_timer_stopwatch import (
     MetronomeTimerStopwatchDialog as MetronomeTimerStopwatchDialog,
 )
+from .not_found import NotFoundPage as NotFoundPage
 from .profile import ProfileDialog as ProfileDialog
 from .registration import PasskeyRegistrationView as PasskeyRegistrationView
 from .routine import (

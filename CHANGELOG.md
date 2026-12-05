@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Counting of a left or right set as half a set in the load, the set volume and the time under tension, and of the time and reps of an alternating set as half in the time under tension, the time under stretch, the volume load with a weight, the reps of the reps chart of the exercise page, the estimated maximum reps and the estimated 1RM
 - Saving of dialogs by pressing Enter
 - Closing of dialogs and menus by pressing Escape
+- Automatic synchronization when returning to the app or when the connection is restored
 - Training sessions page:
     - Stretch sets and time under stretch of a session in charts of their own, replacing the volume metrics for exercises that only stretch and counting their sets as one towards the load, whatever their RPE
     - Charts of a single muscle, including its stretch sets and time under stretch

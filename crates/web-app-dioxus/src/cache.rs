@@ -34,7 +34,10 @@ macro_rules! load {
         let mut signal = $self.$field;
         match DOMAIN_SERVICE().$method().await {
             Ok(values) => {
-                signal.set(CacheState::Ready(values));
+                // An unchanged value is not written, so the pages reading it do not re-render.
+                if !matches!(&*signal.peek(), CacheState::Ready(current) if *current == values) {
+                    signal.set(CacheState::Ready(values));
+                }
             }
             Err(err) => {
                 log_failure($label, &err);
@@ -290,6 +293,81 @@ mod tests {
         let states = render_cache(repository, true, |cache| cache.refresh());
 
         assert_eq!(states, vec!["error"; 7]);
+    }
+
+    #[test]
+    fn test_a_refresh_with_an_equal_value_leaves_the_signal_unwritten() {
+        let renders =
+            renders_of_a_reader_after_loading_exercises(CacheState::Ready(vec![]), vec![]);
+
+        assert_eq!(renders, 1);
+    }
+
+    #[test]
+    fn test_a_refresh_with_a_different_value_replaces_it() {
+        let renders = renders_of_a_reader_after_loading_exercises(
+            CacheState::Ready(vec![]),
+            vec![exercise()],
+        );
+
+        assert_eq!(renders, 2);
+    }
+
+    #[test]
+    fn test_a_refresh_of_a_non_ready_state_replaces_it() {
+        let renders = renders_of_a_reader_after_loading_exercises(CacheState::Loading, vec![]);
+
+        assert_eq!(renders, 2);
+    }
+
+    /// The number of renders of a component reading the exercises, which start in `initial`,
+    /// once the exercises have been loaded from a repository holding `stored`.
+    fn renders_of_a_reader_after_loading_exercises(
+        initial: CacheState<Vec<domain::Exercise>>,
+        stored: Vec<domain::Exercise>,
+    ) -> usize {
+        let repository = FakeRepository::default().with_exercises(stored);
+        let renders = std::rc::Rc::new(std::cell::Cell::new(0));
+        let initial = std::rc::Rc::new(std::cell::RefCell::new(Some(initial)));
+        let target = {
+            let renders = renders.clone();
+            move || {
+                seed_domain_service(repository.clone());
+                Cache::provide();
+                let mut cache = consume_context::<Cache>();
+                if let Some(initial) = initial.take() {
+                    cache.exercises.set(initial);
+                    provide_context(renders.clone());
+                    spawn(async move { cache.load_exercises().await });
+                }
+                rsx! { ExercisesReader {} }
+            }
+        };
+        render_settled(target);
+        renders.get()
+    }
+
+    #[component]
+    fn ExercisesReader() -> Element {
+        let renders = consume_context::<std::rc::Rc<std::cell::Cell<usize>>>();
+        renders.set(renders.get() + 1);
+        let _ = consume_context::<Cache>().exercises.read();
+        rsx! { div { "data-testid": "reader", "rendered" } }
+    }
+
+    fn exercise() -> domain::Exercise {
+        domain::Exercise {
+            id: 1.into(),
+            name: domain::Name::new("A").unwrap(),
+            notes: String::new(),
+            muscles: vec![],
+            force: None,
+            mechanic: None,
+            laterality: None,
+            assistance: None,
+            equipment: vec![],
+            category: None,
+        }
     }
 
     #[test]

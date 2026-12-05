@@ -17,7 +17,7 @@ use crate::{
     notification::{notify, notify_error},
     ongoing_training_session::OngoingTrainingSession,
     signal_changed_data,
-    synchronization::Synchronization,
+    synchronization::{Synchronization, use_automatic_synchronization},
     ui::element::{IconText, LoadingPage},
 };
 
@@ -102,6 +102,7 @@ fn AuthenticatedSession(user: domain::User) -> Element {
     use_context_provider(|| Session {
         user: ReadSignal::from(user_signal),
     });
+    use_automatic_synchronization();
     // Must not subscribe to the cache, because it refreshes the cache itself.
     use_effect(move || {
         consume_context::<Cache>().refresh();

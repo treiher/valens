@@ -64,6 +64,30 @@ class BasePage:
     def wait_until_idle(self) -> None:
         wait_until_idle(self.page)
 
+    def return_to_app(self) -> None:
+        """Signal the return of the visible app to the foreground, as switching back to it does."""
+        self.page.evaluate("() => document.dispatchEvent(new Event('visibilitychange'))")
+
+    def report_restored_connection(self) -> None:
+        self.page.evaluate("() => window.dispatchEvent(new Event('online'))")
+
+    def observe_loading(self) -> None:
+        """Record whether a loading view is shown from now on."""
+        self.page.evaluate(
+            """() => {
+                const loading = "[data-testid=loading], [data-testid=loading-page]";
+                window.loadingObserved = false;
+                new MutationObserver(() => {
+                    if (document.querySelector(loading)) {
+                        window.loadingObserved = true;
+                    }
+                }).observe(document.body, { childList: true, subtree: true });
+            }"""
+        )
+
+    def expect_no_loading_observed(self) -> None:
+        assert self.page.evaluate("() => window.loadingObserved") is False
+
     def select_tab(self, tab: str) -> None:
         """Select the tab of the page named `tab` in lowercase."""
         self.page.get_by_test_id(f"tab-{tab}").click()

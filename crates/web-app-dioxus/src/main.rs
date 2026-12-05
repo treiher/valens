@@ -199,6 +199,15 @@ fn init_service_worker() {
     web_app::service_worker::listen_for_controller_change();
 }
 
+/// The window, or `None` off wasm, where accessing the browser APIs panics.
+fn window() -> Option<web_sys::Window> {
+    if cfg!(target_arch = "wasm32") {
+        web_sys::window()
+    } else {
+        None
+    }
+}
+
 #[component]
 fn App() -> Element {
     std::panic::set_hook(Box::new(|info| {

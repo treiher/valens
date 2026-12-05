@@ -367,7 +367,7 @@ def test_json_required(client: Client, method: str, route: str) -> None:
             "/api/exercises",
             {
                 "name": "A",
-                "muscles": [{"muscle_id": 12, "stimulus": 100, "stretch": 0}],
+                "muscles": [{"muscle_id": 13, "stimulus": 100, "stretch": 0}],
                 **UNSET_EXERCISE_PROPERTIES,
             },
         ),
@@ -454,7 +454,7 @@ def test_json_required(client: Client, method: str, route: str) -> None:
             "/api/exercises/1",
             {
                 "name": "A",
-                "muscles": [{"muscle_id": 12, "stimulus": 100, "stretch": 0}],
+                "muscles": [{"muscle_id": 13, "stimulus": 100, "stretch": 0}],
                 **UNSET_EXERCISE_PROPERTIES,
             },
         ),
@@ -2845,6 +2845,21 @@ def test_create_exercise_with_skill_category(client: Client) -> None:
         "muscles": [{"muscle_id": 31, "stimulus": 100, "stretch": 0}],
         **UNSET_EXERCISE_PROPERTIES,
         "category": 4,
+    }
+
+    resp = client.post("/api/exercises", json=data)
+
+    assert resp.status_code == HTTPStatus.CREATED
+    assert resp.json == {"id": 8, **data}
+
+
+def test_create_exercise_with_serratus_anterior(client: Client) -> None:
+    tests.utils.init_db_data()
+    assert create_session(client).status_code == HTTPStatus.OK
+    data = {
+        "name": "Scapular Push Up",
+        "muscles": [{"muscle_id": 12, "stimulus": 100, "stretch": 0}],
+        **UNSET_EXERCISE_PROPERTIES,
     }
 
     resp = client.post("/api/exercises", json=data)

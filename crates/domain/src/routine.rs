@@ -1071,6 +1071,7 @@ mod tests {
             BTreeMap::from([
                 (MuscleID::Neck, Stimulus::NONE),
                 (MuscleID::Pecs, Stimulus::PRIMARY * 2),
+                (MuscleID::SerratusAnterior, Stimulus::NONE),
                 (MuscleID::Traps, Stimulus::NONE),
                 (MuscleID::Lats, Stimulus::NONE),
                 (MuscleID::FrontDelts, Stimulus::PRIMARY),

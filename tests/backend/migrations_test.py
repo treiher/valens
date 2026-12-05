@@ -496,6 +496,46 @@ def test_downgrade_removes_skill_category(tmp_path: Path) -> None:
             )
 
 
+SERRATUS_ANTERIOR_DATA = """
+INSERT INTO user (id, name, sex, role)
+    VALUES (1, 'Alice', 'FEMALE', 'USER'), (2, 'Bob', 'MALE', 'USER'),
+    (3, 'Carol', 'FEMALE', 'USER');
+INSERT INTO exercise (id, user_id, name)
+    VALUES (1, 1, 'Push Up'), (2, 2, 'Bench Press'), (3, 3, 'Serratus Punch');
+INSERT INTO exercise_muscle (user_id, exercise_id, muscle_id, stimulus, stretch)
+    VALUES (1, 1, 11, 100, 0), (1, 1, 12, 50, 0), (2, 2, 11, 100, 0), (3, 3, 12, 100, 0);
+INSERT INTO data_version (user_id, collection, version)
+    VALUES (1, 'exercises', 2), (2, 'exercises', 5);
+"""
+
+
+def test_downgrade_removes_serratus_anterior(tmp_path: Path) -> None:
+    cfg = Config("alembic.ini")
+    test_db = tmp_path / "test.db"
+    app.config["DATABASE"] = f"sqlite:///{test_db}"
+
+    with closing(sqlite3.connect(test_db)) as connection:
+        connection.executescript(BASE_SCHEMA.read_text(encoding="utf-8"))
+        connection.commit()
+
+        with app.app_context():
+            upgrade(cfg, "a3c5e7f9b1d2")
+
+        connection.executescript(SERRATUS_ANTERIOR_DATA)
+        connection.commit()
+
+        with app.app_context():
+            downgrade(cfg, "0821cc3d9168")
+
+        assert connection.execute(
+            "SELECT exercise_id, muscle_id FROM exercise_muscle ORDER BY exercise_id, muscle_id"
+        ).fetchall() == [(1, 11), (2, 11)]
+        assert connection.execute(
+            "SELECT user_id, version FROM data_version WHERE collection = 'exercises'"
+            " ORDER BY user_id"
+        ).fetchall() == [(1, 3), (2, 5), (3, 1)]
+
+
 def test_completeness(tmp_path: Path) -> None:
     """Ensure that all constraints defined in the model are added during the upgrade."""
     # Based on alembic-autogen-check (https://github.com/4Catalyzer/alembic-autogen-check)

@@ -2,7 +2,7 @@
 
 # Mirrors `MuscleID` in `crates/domain/src/exercise.rs`
 MUSCLE_IDS = frozenset(
-    {1, 11, 21, 22, 31, 32, 33, 41, 42, 51, 61, 62, 71, 72, 73, 74, 81, 82, 83, 91}
+    {1, 11, 12, 21, 22, 31, 32, 33, 41, 42, 51, 61, 62, 71, 72, 73, 74, 81, 82, 83, 91}
 )
 
 # Mirrors `Force` in `crates/domain/src/exercise.rs`

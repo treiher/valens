@@ -912,6 +912,7 @@ pub enum MuscleID {
     Neck = 1,
     // Chest
     Pecs = 11,
+    SerratusAnterior = 12,
     // Back
     Traps = 21,
     Lats = 22,
@@ -942,9 +943,10 @@ pub enum MuscleID {
 
 impl Property for MuscleID {
     fn iter() -> Iter<'static, MuscleID> {
-        static MUSCLES: [MuscleID; 20] = [
+        static MUSCLES: [MuscleID; 21] = [
             MuscleID::Neck,
             MuscleID::Pecs,
+            MuscleID::SerratusAnterior,
             MuscleID::Traps,
             MuscleID::Lats,
             MuscleID::FrontDelts,
@@ -971,6 +973,7 @@ impl Property for MuscleID {
         match self {
             MuscleID::Neck => "Neck",
             MuscleID::Pecs => "Pecs",
+            MuscleID::SerratusAnterior => "Serratus Anterior",
             MuscleID::Traps => "Traps",
             MuscleID::Lats => "Lats",
             MuscleID::FrontDelts => "Front Delts",
@@ -1000,6 +1003,7 @@ impl MuscleID {
         match self {
             MuscleID::Neck => "",
             MuscleID::Pecs => "Chest",
+            MuscleID::SerratusAnterior => "Sides of ribcage",
             MuscleID::Traps => "Upper back",
             MuscleID::Lats => "Sides of back",
             MuscleID::FrontDelts => "Anterior shoulders",

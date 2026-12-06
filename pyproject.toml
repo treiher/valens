@@ -46,7 +46,6 @@ dev = [
     "pytest-xdist >=1.32.0",
     "python-kacl >=0.4.6",
     "ruff >=0.0.260",
-    "sqlalchemy[mypy] >=2, <3",
 ]
 
 [project.scripts]
@@ -211,7 +210,6 @@ warn_unreachable = true
 warn_unused_configs = true
 warn_unused_ignores = true
 
-plugins = "sqlalchemy.ext.mypy.plugin"
 
 [[tool.mypy.overrides]]
 module = [

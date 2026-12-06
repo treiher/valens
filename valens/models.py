@@ -433,8 +433,8 @@ class RoutineActivity(RoutinePart):
     exercise_id: Mapped[int | None] = mapped_column(ForeignKey("exercise.id", ondelete="CASCADE"))
     reps: Mapped[int]
     tempo: Mapped[list[int]] = mapped_column(JSON)
-    weight: Mapped[float]
-    rpe: Mapped[float]
+    weight: Mapped[float] = mapped_column(Float)
+    rpe: Mapped[float] = mapped_column(Float)
     automatic: Mapped[bool]
     countdown: Mapped[bool] = mapped_column(default=False)
     sides: Mapped[int] = mapped_column(default=1)
@@ -691,12 +691,12 @@ class WorkoutSet(WorkoutElement):
     )
     reps: Mapped[int | None]
     time: Mapped[int | None]
-    weight: Mapped[float | None]
-    rpe: Mapped[float | None]
+    weight: Mapped[float | None] = mapped_column(Float)
+    rpe: Mapped[float | None] = mapped_column(Float)
     target_reps: Mapped[int | None]
     target_tempo: Mapped[list[int] | None] = mapped_column(JSON(none_as_null=True))
-    target_weight: Mapped[float | None]
-    target_rpe: Mapped[float | None]
+    target_weight: Mapped[float | None] = mapped_column(Float)
+    target_rpe: Mapped[float | None] = mapped_column(Float)
     side: Mapped[int | None]
     countdown: Mapped[bool] = mapped_column(default=False)
 

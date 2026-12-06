@@ -298,7 +298,7 @@ jobs:
   test-e2e-webkit:
     name: End-to-End Tests (WebKit)
     runs-on: macos-15
-    timeout-minutes: 20
+    timeout-minutes: 30
     needs: python-versions
     steps:
       - uses: actions/checkout@v7

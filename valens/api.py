@@ -215,7 +215,7 @@ def model_to_dict(
 
 
 @cache
-def _serialized_columns(
+def _serialized_columns(  # type: ignore[explicit-any]
     table: Table, exclude: tuple[str, ...], include: tuple[str, ...]
 ) -> tuple[tuple[str, bool], ...]:
     return (

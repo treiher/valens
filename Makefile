@@ -23,6 +23,13 @@ VERSION_PUBLIC := $(firstword $(subst +, ,$(VERSION)))
 WHEEL := dist/valens-$(VERSION)-py3-none-any.whl
 # `nproc` is not available on macOS
 NPROC := $(shell nproc 2>/dev/null || sysctl -n hw.ncpu)
+# Chromium reports itself as offline on a host without a network interface besides loopback, such
+# as a sandbox. There, the end-to-end tests run in a network namespace with a dummy interface.
+ifeq ($(shell sed -n 's/^ *\([^:]*\):.*/\1/p' /proc/net/dev 2>/dev/null),lo)
+E2E_WRAPPER := unshare --user --map-root-user --net sh -c 'ip link set lo up \
+	&& ip link add dummy0 type dummy && ip addr add 10.255.0.1/24 dev dummy0 \
+	&& ip link set dummy0 up && exec "$$@"' --
+endif
 # The browser used for the end-to-end tests. Only Chromium is selected by its channel, which
 # ensures that the browser provided by the development environment is used.
 BROWSER ?= chromium
@@ -140,7 +147,7 @@ test-installation: test-venv
 
 test-e2e: check-playwright test-venv
 	@grep -qaF "$(VERSION)" $(GENERATED_DIR)/valens-web-app-dioxus_bg.wasm || { echo "Error: $(GENERATED_DIR)/valens-web-app-dioxus_bg.wasm does not contain current version string \"$(VERSION)\"" >&2; exit 1; }
-	uv run -- pytest -n$(NPROC) -vv $(PYTEST_BROWSER) $(PYTEST_DEVICE) --reruns 1 --maxfail 3 --tracing retain-on-failure tests/e2e
+	$(E2E_WRAPPER) uv run -- pytest -n$(NPROC) -vv $(PYTEST_BROWSER) $(PYTEST_DEVICE) --reruns 1 --maxfail 3 --tracing retain-on-failure tests/e2e
 
 test-venv: $(BUILD_DIR)/venv/bin/valens
 

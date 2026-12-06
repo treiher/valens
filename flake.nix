@@ -32,10 +32,12 @@
           # `dx` must match the `dioxus` version in `Cargo.lock`.
           dioxus-cli
           imagemagick
+          iproute2
           playwright-driver.browsers
           python314
           python314Packages.uv
           ungoogled-chromium
+          util-linux
           wasm-pack
         ];
         env = {

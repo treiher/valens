@@ -1642,21 +1642,21 @@ def test_training_session_session_exercise_notes(page: Page) -> None:
     p.edit()
 
     p.edit_session_exercise_notes(note)
-    assert p.get_session_exercise_notes() == note
+    p.expect_session_exercise_notes(note)
 
     p.click_session_exercise_notes()
-    assert p.session_exercise_notes_dialog.get_note() == note
+    p.session_exercise_notes_dialog.expect_note(note)
 
     p.session_exercise_notes_dialog.set_note(updated_note)
     p.session_exercise_notes_dialog.save()
-    assert p.get_session_exercise_notes() == updated_note
+    p.expect_session_exercise_notes(updated_note)
 
     p.click_session_exercise_notes()
     assert any(earlier_note in n for n in p.session_exercise_notes_dialog.get_previous_notes())
     p.session_exercise_notes_dialog.reuse_previous_note()
-    assert p.session_exercise_notes_dialog.get_note() == earlier_note
+    p.session_exercise_notes_dialog.expect_note(earlier_note)
     p.session_exercise_notes_dialog.save()
-    assert p.get_session_exercise_notes() == earlier_note
+    p.expect_session_exercise_notes(earlier_note)
 
     exercise_page = ExercisePage(page, exercise.id)
     exercise_page.goto()
@@ -1722,13 +1722,13 @@ def test_training_session_measurement_and_notes_in_view_mode(page: Page) -> None
     assert p.get_session_exercise_measurement() == "10"
 
     p.click_session_exercise_notes()
-    assert p.session_exercise_notes_dialog.get_note() == "Test note"
+    p.session_exercise_notes_dialog.expect_note("Test note")
     p.session_exercise_notes_dialog.set_note("Updated note")
     p.session_exercise_notes_dialog.save()
     p.wait_until_idle()
 
     p.expect_view_mode()
-    assert p.get_session_exercise_notes() == "Updated note"
+    p.expect_session_exercise_notes("Updated note")
 
 
 def test_training_session_measurement_keeps_unsaved_set_values(page: Page) -> None:
@@ -1881,13 +1881,13 @@ def test_training_session_exercise_notes(page: Page) -> None:
     p.edit()
 
     assert p.get_exercise_notes() == exercise.notes
-    assert p.get_session_exercise_notes() == session_note
+    p.expect_session_exercise_notes(session_note)
 
     p.click_exercise_notes()
     p.set_exercise_notes(notes)
 
     assert p.get_exercise_notes() == notes
-    assert p.get_session_exercise_notes() == session_note
+    p.expect_session_exercise_notes(session_note)
 
     exercise_page = ExercisePage(page, exercise.id)
     exercise_page.goto()
@@ -2658,7 +2658,7 @@ def test_training_session_notes_saved_after_a_countdown_keep_the_recorded_set(
     p.view()
 
     assert p.get_sets()[0][1] == 2
-    assert p.get_session_exercise_notes() == "Note"
+    p.expect_session_exercise_notes("Note")
 
 
 def test_training_session_tempo_guides_a_set_with_input_fields(page: Page) -> None:

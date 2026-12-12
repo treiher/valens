@@ -441,12 +441,9 @@ class TrainingSessionPage(BasePage):
     def expect_no_session_exercise_measurement(self) -> None:
         expect(self.page.get_by_test_id("session-exercise-measurement")).to_have_count(0)
 
-    def get_session_exercise_notes(self, exercise_idx: int = 0) -> str:
-        return (
-            self.page.get_by_test_id("session-exercise-notes")
-            .nth(exercise_idx)
-            .inner_text()
-            .strip()
+    def expect_session_exercise_notes(self, text: str, exercise_idx: int = 0) -> None:
+        expect(self.page.get_by_test_id("session-exercise-notes").nth(exercise_idx)).to_have_text(
+            text
         )
 
     def click_session_exercise_notes(self, exercise_idx: int = 0) -> None:
@@ -467,8 +464,8 @@ class TrainingSessionPage(BasePage):
 
 
 class SessionExerciseNotesDialog(Dialog):
-    def get_note(self) -> str:
-        return self.root.get_by_test_id("session-exercise-notes-input").input_value()
+    def expect_note(self, text: str) -> None:
+        expect(self.root.get_by_test_id("session-exercise-notes-input")).to_have_value(text)
 
     def set_note(self, note: str) -> None:
         self.root.get_by_test_id("session-exercise-notes-input").fill(note)

@@ -190,7 +190,7 @@ ALICE = Profile(
                 Section(("Dumbbell Lateral Raise", "Cable Rope Face Pull"), 3),
                 Section(("Barbell Skull Crusher",), 3),
             ),
-            notes="Press day. Keep the last set two reps shy of failure.",
+            notes="Warm up with two lighter sets of bench press first.",
         ),
         RoutinePlan(
             "Lower A",
@@ -219,7 +219,7 @@ ALICE = Profile(
                 Section(("Seated Leg Curl",), 3),
                 Section(("Plank",), 3),
             ),
-            notes="Pull day. Reset the setup between deadlift reps.",
+            notes="Set the bar down and brace again before each deadlift rep.",
         ),
         RoutinePlan(
             "Full Body",

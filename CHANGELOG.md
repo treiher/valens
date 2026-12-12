@@ -71,6 +71,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Rests in the example data of the demo command, which all move on automatically instead of waiting for a tap after a long rest
 - Navigation bar: Page title that scrolls sideways if it is too long for the screen
 - Home page:
     - Training load, counting the sets of exercises that only stretch as one, whatever their RPE

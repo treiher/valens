@@ -104,9 +104,6 @@ LONG_REST = 180
 REST = 150
 SHORT_REST = 90
 
-# Rests up to this duration are counted down automatically
-AUTOMATIC_REST = SHORT_REST
-
 RPE_STEP = 0.5
 
 # Shift of the ratings of a session, drawn once per session
@@ -924,7 +921,7 @@ def _rest(position: int, rest: int) -> RoutineActivity:
         tempo=[rest],
         weight=0.0,
         rpe=0.0,
-        automatic=rest <= AUTOMATIC_REST,
+        automatic=True,
     )
 
 
@@ -1001,7 +998,7 @@ def _elements(
                 WorkoutRest(
                     position=len(elements) + 1,
                     target_time=performed.rest,
-                    automatic=performed.rest <= AUTOMATIC_REST,
+                    automatic=True,
                 )
             )
 

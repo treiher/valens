@@ -53,13 +53,22 @@ class BasePage:
 
     def goto(self, *, expect_page: bool = True) -> None:
         self.page.goto(f"{self.base_url}{self.path}")
-        self.page.wait_for_load_state("networkidle")
         if expect_page:
+            self.wait_until_started()
             self.expect_page()
 
     def reload(self) -> None:
         self.page.reload()
-        self.page.wait_for_load_state("networkidle")
+        self.wait_until_started()
+
+    def wait_until_started(self) -> None:
+        """Wait until the app has started and loaded its data."""
+        # The loading and synchronization indicators only exist once the app has started, so their
+        # absence alone passes immediately. The splash screen is part of the initial document and is
+        # removed by the app, which makes its removal the signal that the app has started.
+        self.expect_no_splash_screen()
+        self.expect_loading_to_be_finished()
+        self.navbar.expect_synchronization_to_be_finished()
 
     def wait_until_idle(self) -> None:
         wait_until_idle(self.page)

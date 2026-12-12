@@ -5451,7 +5451,6 @@ def test_automatic_synchronization_stopped_after_sign_out(browser: Browser) -> N
         home.navbar.logout()
         p = LoginPage(page)
         p.expect_page()
-        page.wait_for_load_state("networkidle")
 
         page.clock.set_system_time(datetime.now(UTC) + timedelta(minutes=1, seconds=1))
         with recorded_api_requests(page) as requests:

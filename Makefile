@@ -147,7 +147,7 @@ test-installation: test-venv
 
 test-e2e: check-playwright test-venv
 	@grep -qaF "$(VERSION)" $(GENERATED_DIR)/valens-web-app-dioxus_bg.wasm || { echo "Error: $(GENERATED_DIR)/valens-web-app-dioxus_bg.wasm does not contain current version string \"$(VERSION)\"" >&2; exit 1; }
-	$(E2E_WRAPPER) uv run -- pytest -n$(NPROC) -vv $(PYTEST_BROWSER) $(PYTEST_DEVICE) --reruns 1 --maxfail 3 --tracing retain-on-failure tests/e2e
+	$(E2E_WRAPPER) uv run -- pytest -n$(NPROC) -vv $(PYTEST_BROWSER) $(PYTEST_DEVICE) --reruns 1 --rerun-show-tracebacks --maxfail 3 --tracing retain-on-failure tests/e2e
 
 test-venv: $(BUILD_DIR)/venv/bin/valens
 

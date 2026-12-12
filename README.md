@@ -9,8 +9,9 @@ Plan your training, follow it and see what it does to your body. A web app you h
 ## Features
 
 - Define training routines
-- Choose from more than 200 exercises or create your own, and filter them by muscles, equipment and other properties
+- Choose from more than 300 exercises or create your own, and filter them by muscles, equipment and other properties
 - Plan your training days
+- Show, copy and import routines and the schedule as text
 - Log repetitions, weight, time and rating of perceived exertion (RPE) for each set
 - Prescribe an exercise per side and log each side separately, or alternating with both sides in one set
 - Train flexibility, with the muscles an exercise stretches and the stretch sets and time per muscle, session, routine and week
@@ -373,7 +374,7 @@ Browsers withhold a number of features from pages that are not served over HTTPS
 - Installing the app on the device and starting it without a connection, which need a service worker
 - Signing in with a passkey, unless the app is accessed via `localhost`
 - Notifications outside the app, which are shown by the service worker
-- Copying a routine or a login link to the clipboard
+- Copying a routine, the schedule or a login link to the clipboard
 - Keeping the screen on while a timer or the metronome is running
 
 Serving the app over HTTPS enables all of them.

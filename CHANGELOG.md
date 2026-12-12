@@ -9,10 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Counting of a left or right set as half a set in the load, the set volume and the time under tension, and of the time and reps of an alternating set as half in the time under tension, the time under stretch, the volume load with a weight, the reps of the reps chart of the exercise page, the estimated maximum reps and the estimated 1RM
+- Counting of a left or right set as half a set and of the time and reps of an alternating set as half in the training metrics
 - Saving of dialogs by pressing Enter
 - Closing of dialogs and menus by pressing Escape
 - Automatic synchronization when returning to the app or when the connection is restored
+- Hip flexors, hip rotators and serratus anterior as muscles
 - Training sessions page:
     - Stretch sets and time under stretch of a session in charts of their own, replacing the volume metrics for exercises that only stretch and counting their sets as one towards the load, whatever their RPE
     - Charts of a single muscle, including its stretch sets and time under stretch
@@ -48,10 +49,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Stretched muscles of an exercise, edited next to the worked muscles
     - Filtering of exercises by their stretched muscles
     - Flexibility and skill categories
-    - Hip flexors, hip rotators and serratus anterior
-    - Stretches and mobility drills of the catalog
-    - Calisthenics skills, their progressions and bodyweight exercises of the catalog
-    - Front, overhead and Zercher squats, close-grip bench press, sumo and trap bar deadlifts, dumbbell single-leg Romanian deadlift, barbell and one-arm dumbbell rows, triceps pushdowns, front raises, upright rows, landmine press, reverse lunge, archer, diamond and pike push ups, serratus punches, chin up, straight-arm pulldown, sit up, reverse and bicycle crunches, hollow body hold, L-sit, Copenhagen plank, Pallof presses, wall sit and farmer's walks of the catalog
     - Updating of custom exercises from catalog exercises known under another name, such as "bench press", spelled with hyphens, such as "pull-up", in the plural, such as "push ups", or without an apostrophe, such as "farmers walk", which the search also finds
     - Finding of catalog exercises by another name, such as "overhead press", shown next to the name
     - Choosing of the catalog exercise a custom exercise is updated from, also for exercises whose name matches no catalog exercise
@@ -68,6 +65,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Catalog exercise page:
     - Stretched muscles of the exercise, shown in a row of their own
     - Other names of the exercise
+- Exercise catalog:
+    - Stretches and mobility drills
+    - Calisthenics skills, their progressions and bodyweight exercises
+    - Front, overhead and Zercher squats, close-grip bench press, sumo and trap bar deadlifts, dumbbell single-leg Romanian deadlift, barbell and one-arm dumbbell rows, triceps pushdowns, front raises, upright rows, landmine press, reverse lunge, archer, diamond and pike push ups, serratus punches, chin up, straight-arm pulldown, sit up, reverse and bicycle crunches, hollow body hold, L-sit, Copenhagen plank, Pallof presses, wall sit and farmer's walks
 
 ### Changed
 
@@ -80,7 +81,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Charts on a tab of their own, next to the calendar and the list of sessions
     - List of sessions with their load and set volume, replacing the table of sessions
 - Training session page:
-    - Notes for this session of an exercise, removed with the exercise and moved to its replacement
+    - Session notes of an exercise, removed with the exercise and moved to its replacement
     - Name of the session-specific notes of an exercise, which reads "Session notes"
     - Date of the session and name of the routine, linking to the routine, in the navigation bar, replacing the title of the page
 - Routines page: Text of a routine, with a first line naming the routine, the RPE regardless of the RPE setting, the start and the countdown of an activity where they differ from the default and the time per repetition with its unit
@@ -98,8 +99,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Exercises page:
     - Legend of the primary and secondary muscles in the add, filter and properties dialogs, shown as the order in which tapping a muscle changes its level in a tooltip of a help icon next to the worked and the stretched muscles
     - Labels of the muscles and properties in the add, filter and properties dialogs, styled like the labels of other input fields
-    - Name of the kettlebell single-leg deadlift in the catalog, which reads "Kettlebell Single-Leg Romanian Deadlift"
-    - Cable crossover in the catalog, merged into the cable fly as another name of it
 - Exercise page:
     - Legend of the primary and secondary muscles in the properties dialog, shown as the order in which tapping a muscle changes its level in a tooltip of a help icon next to the worked and the stretched muscles
     - Labels of the muscles and properties in the properties dialog, styled like the labels of other input fields
@@ -108,11 +107,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Shading of the days in the calendar by the set volume instead of the volume load, or by the stretch sets for an exercise that only stretches
     - Set history as a list of sessions with a delete icon each, its sets shown as on the training session page
 - Catalog exercise page:
-    - Stretched muscles of the catalog exercises that stretch a muscle under load
-    - Hip flexors as a worked muscle and compound mechanic of the leg raises
-    - Serratus anterior as a worked muscle of the push ups, the shoulder presses and the handstand push up
     - Name of the exercise in the navigation bar, replacing the title of the page
     - Muscles and properties of the exercise, each group under a caption of its own
+- Exercise catalog:
+    - Stretched muscles of the exercises that stretch a muscle under load
+    - Hip flexors as a worked muscle and compound mechanic of the leg raises
+    - Serratus anterior as a worked muscle of the push ups, the shoulder presses and the handstand push up
     - Name of the kneeling barbell ab rollout, which reads "Barbell Kneeling Ab Rollout"
     - Name of the kettlebell single-leg deadlift, which reads "Kettlebell Single-Leg Romanian Deadlift"
     - Cable crossover, merged into the cable fly as another name of it
@@ -134,8 +134,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Muscles page, replaced by the charts of a single muscle on the training sessions page
 - Support for Python 3.10
-- Training sessions page: RPE, volume load, time under tension, reps, reps+RIR, weight and time of a session
-- Routine page: RPE, volume load, time under tension, reps, reps+RIR, weight and time of a session
+- Training sessions page: RPE, volume load, time under tension, reps, reps+RIR, weight and time of a session, shown in the table of sessions
+- Routine page: RPE, volume load, time under tension, reps, reps+RIR, weight and time of a session, shown in the table of sessions
 - Exercise page: Table of training sessions, whose sessions the set history lists, with the load, set volume, RPE, volume load, time under tension, reps, reps+RIR, weight, time, stretch sets and stretch time of a session
 
 ### Fixed
@@ -150,14 +150,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Routines page: Error shown when opening the dialog for adding a routine
 - Exercises page:
     - Error shown when opening the dialog for adding an exercise
-    - Missing or wrong equipment of the hanging leg raise, the band-assisted dip, the step up and the inverted row in the catalog
-    - Wrong force of the good mornings and the reverse Nordic curl and wrong mechanic of the lateral raises in the catalog
-    - Wrong laterality of the dumbbell walking lunge and wrong muscles of the reverse plank, the Romanian and stiff-legged deadlifts, the lat pulldown, the hammer curls, the glute bridges, the Cossack squat, the squats without a barbell and the box, lunge, squat and tuck jumps in the catalog
     - Catalog exercise with other equipment offered for updating a custom exercise whose name adds a common equipment name after a catalog name, such as "hip thrust machine", instead of the choice of the catalog exercise
-- Catalog exercise page:
+- Exercise catalog:
     - Missing or wrong equipment of the hanging leg raise, the band-assisted dip, the step up and the inverted row
-    - Wrong force of the good mornings and the reverse Nordic curl and wrong mechanic of the lateral raises
-    - Wrong laterality of the dumbbell walking lunge and wrong muscles of the reverse plank, the Romanian and stiff-legged deadlifts, the lat pulldown, the hammer curls, the glute bridges, the Cossack squat, the squats without a barbell and the box, lunge, squat and tuck jumps
+    - Wrong force of the good mornings and the reverse Nordic curl
+    - Wrong mechanic of the lateral raises
+    - Wrong laterality of the dumbbell walking lunge
+    - Wrong muscles of the reverse plank, the Romanian and stiff-legged deadlifts, the lat pulldown, the hammer curls, the glute bridges, the Cossack squat, the squats without a barbell and the box, lunge, squat and tuck jumps
 
 ## [0.9.0] - 2026-09-26
 

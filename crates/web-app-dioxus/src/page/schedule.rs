@@ -432,11 +432,9 @@ fn view_dialog(
                     let schedule = schedule.clone();
                     (
                         label,
-                        Rc::new(move || {
-                            if let Some(modified) = add_slot(&schedule, weekday, slot) {
-                                spawn_save(modified);
-                            }
-                            close_dialog();
+                        Rc::new(move || match add_slot(&schedule, weekday, slot) {
+                            Some(modified) => spawn_save(modified, close_dialog),
+                            None => close_dialog(),
                         }) as Rc<dyn Fn()>,
                     )
                 })
@@ -494,12 +492,10 @@ fn view_dialog(
                     (
                         rsx! { "{routine.name}" },
                         Rc::new(move || {
-                            if let Some(modified) =
-                                rotation_with_routines(&schedule, rotation_id, routines.clone())
-                            {
-                                spawn_save(modified);
+                            match rotation_with_routines(&schedule, rotation_id, routines.clone()) {
+                                Some(modified) => spawn_save(modified, close_dialog),
+                                None => close_dialog(),
                             }
-                            close_dialog();
                         }) as Rc<dyn Fn()>,
                     )
                 })
@@ -551,8 +547,7 @@ fn view_dialog(
                                 text: "Delete rotation".to_string(),
                                 "data-testid": "options-delete",
                                 on_click: move |_| {
-                                    delete_rotation(&schedule, rotation_id);
-                                    dialog.set(ScheduleDialog::None);
+                                    delete_rotation(&schedule, rotation_id, close_dialog);
                                 },
                             }
                         },
@@ -594,9 +589,14 @@ fn view_selection_dialog(
     }
 }
 
-fn delete_rotation(schedule: &domain::Schedule, rotation_id: domain::RotationID) {
-    if let Some(schedule) = remove_rotation(schedule, rotation_id) {
-        spawn_save(schedule);
+fn delete_rotation(
+    schedule: &domain::Schedule,
+    rotation_id: domain::RotationID,
+    mut close_dialog: impl FnMut() + 'static,
+) {
+    match remove_rotation(schedule, rotation_id) {
+        Some(schedule) => spawn_save(schedule, close_dialog),
+        None => close_dialog(),
     }
 }
 
@@ -688,7 +688,7 @@ fn drop_handler(schedule: &domain::Schedule) -> impl Fn(DragSource, DropTarget) 
         if let Some(modified) = apply_drop(&schedule, source, target)
             && modified != *schedule
         {
-            spawn_save(modified);
+            spawn_save(modified, || {});
         }
     }
 }
@@ -941,9 +941,10 @@ fn rotation_with_routines(
     }
 }
 
-fn spawn_save(schedule: domain::Schedule) {
+fn spawn_save(schedule: domain::Schedule, mut on_done: impl FnMut() + 'static) {
     spawn(async move {
         save_schedule(schedule).await;
+        on_done();
     });
 }
 
@@ -951,7 +952,7 @@ async fn save_schedule(schedule: domain::Schedule) -> bool {
     let _loading = LoadingFlag::set(&IS_LOADING);
     match DOMAIN_SERVICE().modify_schedule(schedule).await {
         Ok(_) => {
-            consume_context::<Cache>().refresh_schedule();
+            consume_context::<Cache>().load_schedule().await;
             true
         }
         Err(err) => {

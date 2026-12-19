@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Routine page: Loss of a change when editing the routine again directly after saving
+- Schedule page: Loss of a change when changing the schedule again directly after saving
 
 ## [0.10.0] - 2026-12-12
 

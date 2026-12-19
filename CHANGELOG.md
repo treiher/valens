@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Removed
+
+- Training session page: Personal record of the heaviest weight, leaving the estimated 1RM as the only record of a set with a weight
+- Exercise page: Personal record of the heaviest weight
+
 ## [0.10.0] - 2026-12-12
 
 ### Added
@@ -600,6 +607,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial version of web app
 
+[Unreleased]: https://github.com/treiher/valens/compare/v0.10.0...HEAD
 [0.10.0]: https://github.com/treiher/valens/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/treiher/valens/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/treiher/valens/compare/v0.7.0...v0.8.0

@@ -202,18 +202,16 @@ fn view_personal_records(
     let groups = [
         (
             "Body weight",
-            [domain::RecordValue::Reps, domain::RecordValue::Time],
+            &[domain::RecordValue::Reps, domain::RecordValue::Time][..],
         ),
-        (
-            "With weight",
-            [domain::RecordValue::Weight, domain::RecordValue::OneRepMax],
-        ),
+        ("With weight", &[domain::RecordValue::OneRepMax]),
     ]
     .map(|(label, group)| {
         (
             label,
             group
-                .into_iter()
+                .iter()
+                .copied()
                 .filter(|value| values.contains(value))
                 .collect::<Vec<_>>(),
         )
@@ -300,7 +298,6 @@ fn value_label(value: domain::RecordValue) -> &'static str {
     match value {
         domain::RecordValue::Reps => "Reps",
         domain::RecordValue::Time => "Time (s)",
-        domain::RecordValue::Weight => "Weight (kg)",
         domain::RecordValue::OneRepMax => "Est. 1RM (kg)",
     }
 }
@@ -380,9 +377,7 @@ fn view_record_date(prefix: &str, date: NaiveDate) -> Element {
 fn record_to_string(value: domain::RecordValue, number: f32) -> String {
     match value {
         domain::RecordValue::OneRepMax => format!("{number:.1}"),
-        domain::RecordValue::Reps | domain::RecordValue::Time | domain::RecordValue::Weight => {
-            format!("{number}")
-        }
+        domain::RecordValue::Reps | domain::RecordValue::Time => format!("{number}"),
     }
 }
 
@@ -1922,7 +1917,6 @@ mod tests {
                 vec!["Reps", "10", "10"],
                 vec!["Time (s)", "30", "30"],
                 vec!["With weight"],
-                vec!["Weight (kg)", "100", "100"],
                 vec!["Est. 1RM (kg)", "112.5", "112.5"],
             ]
         );
@@ -1949,7 +1943,7 @@ mod tests {
 
     #[rstest::rstest]
     #[case::body_weight(vec![reps(10), hold(30)], &["Reps", "Time (s)"])]
-    #[case::with_weight(vec![lift(5, 100.0)], &["Weight (kg)", "Est. 1RM (kg)"])]
+    #[case::with_weight(vec![lift(5, 100.0)], &["Est. 1RM (kg)"])]
     fn test_the_records_table_has_no_group_headers_with_records_in_one_group(
         #[case] elements: Vec<domain::TrainingSessionElement>,
         #[case] expected: &[&str],
@@ -2222,10 +2216,7 @@ mod tests {
                     sided_lift(domain::Side::Right, 100.01)
                 ]
             )])[2..],
-            [
-                vec!["Weight (kg)", "100 / 100.01", "100 / 100.01"],
-                vec!["Est. 1RM (kg)", "112.5", "112.5"],
-            ]
+            [vec!["Est. 1RM (kg)", "112.5", "112.5"]]
         );
     }
 

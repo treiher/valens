@@ -1,7 +1,4 @@
-use std::{
-    collections::{BTreeMap, HashMap, HashSet, VecDeque},
-    iter,
-};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 
 use chrono::{Duration, NaiveDate};
 
@@ -20,7 +17,6 @@ const RECENT_RECORD_DAYS: i64 = 182;
 pub enum RecordValue {
     Reps,
     Time,
-    Weight,
     OneRepMax,
 }
 
@@ -260,18 +256,13 @@ impl PersonalRecords {
         let mut result = BTreeMap::new();
         for exercise_id in session.exercises() {
             for side in [Side::Left, Side::Right, Side::Alternating] {
-                let records = [
-                    RecordValue::Reps,
-                    RecordValue::Time,
-                    RecordValue::Weight,
-                    RecordValue::OneRepMax,
-                ]
-                .into_iter()
-                .filter_map(|value| {
-                    let history = self.records.get(&(exercise_id, side, value))?;
-                    Some((value, history.recent(window_start)?.value))
-                })
-                .collect::<BTreeMap<_, _>>();
+                let records = [RecordValue::Reps, RecordValue::Time, RecordValue::OneRepMax]
+                    .into_iter()
+                    .filter_map(|value| {
+                        let history = self.records.get(&(exercise_id, side, value))?;
+                        Some((value, history.recent(window_start)?.value))
+                    })
+                    .collect::<BTreeMap<_, _>>();
                 if !records.is_empty() {
                     result.insert((exercise_id, side), records);
                 }
@@ -326,10 +317,6 @@ fn record_targets(
     };
     match weight.non_zero() {
         Some(_) if !to_beat.contains_key(&RecordValue::OneRepMax) => RecordTargets::default(),
-        Some(weight) if is_record(RecordValue::Weight, f32::from(weight)) => RecordTargets {
-            reps: Reps::new(1).ok(),
-            time: None,
-        },
         Some(weight) => RecordTargets {
             reps: fewest_reps_for_one_rep_max(weight, rpe, side, |one_rep_max| {
                 is_record(RecordValue::OneRepMax, one_rep_max)
@@ -446,12 +433,10 @@ fn values(element: &TrainingSessionElement, exclusion: Exclusion) -> Vec<(Record
     #[allow(clippy::cast_precision_loss)]
     match (weight.non_zero(), reps.non_zero()) {
         (Some(_), _) if exclusion.weighted => vec![],
-        (Some(weight), _) => iter::once((RecordValue::Weight, f32::from(weight)))
-            .chain(
-                element
-                    .one_rep_max()
-                    .map(|one_rep_max| (RecordValue::OneRepMax, one_rep_max)),
-            )
+        (Some(_), _) => element
+            .one_rep_max()
+            .map(|one_rep_max| (RecordValue::OneRepMax, one_rep_max))
+            .into_iter()
             .collect(),
         (None, Some(reps)) => vec![(RecordValue::Reps, u32::from(reps) as f32)],
         (None, None) => time
@@ -487,72 +472,47 @@ mod tests {
         assert_eq!(records.record_sets(2.into()), BTreeMap::new());
         assert_eq!(
             values(&records, 1),
-            BTreeMap::from([
-                ((Side::Unset, RecordValue::Weight), (40.0, Some(40.0))),
-                ((Side::Unset, RecordValue::OneRepMax), (45.0, Some(45.0))),
-            ])
+            BTreeMap::from([((Side::Unset, RecordValue::OneRepMax), (45.0, Some(45.0)))])
         );
     }
 
     #[rstest]
     #[case::reps(set(Side::Unset, 5, 0, 50.0, RPE::ZERO))]
     #[case::reps_and_time(set(Side::Unset, 5, 3, 50.0, RPE::ZERO))]
-    fn test_weighted_set_sets_a_weight_and_an_estimated_one_rep_max_record(
+    fn test_weighted_set_sets_an_estimated_one_rep_max_record_only(
         #[case] element: TrainingSessionElement,
     ) {
         let records = personal_records(&[session(1, 0, &[element])], &[]);
 
-        assert_eq!(
-            keys(&records, 0),
-            [
-                (Side::Unset, RecordValue::Weight),
-                (Side::Unset, RecordValue::OneRepMax)
-            ]
-        );
+        assert_eq!(keys(&records, 0), [(Side::Unset, RecordValue::OneRepMax)]);
     }
 
     #[test]
-    fn test_weighted_hold_sets_a_weight_record_only() {
-        let records = personal_records(
-            &[session(1, 0, &[set(Side::Unset, 0, 30, 20.0, RPE::ZERO)])],
-            &[],
-        );
-
-        assert_eq!(keys(&records, 0), [(Side::Unset, RecordValue::Weight)]);
-    }
-
-    #[test]
-    fn test_estimated_one_rep_max_and_weight_records_are_set_separately() {
+    fn test_weighted_hold_takes_no_part() {
         let records = personal_records(
             &[
-                session(1, 0, &[lift(5, 100.0)]),
-                session(2, 1, &[lift(10, 90.0)]),
-                session(3, 2, &[lift(1, 105.0)]),
+                session(1, 0, &[set(Side::Unset, 0, 30, 20.0, RPE::ZERO)]),
+                session(2, 1, &[set(Side::Unset, 0, 20, 25.0, RPE::ZERO)]),
             ],
             &[],
         );
 
-        assert_eq!(
-            records.record_sets(2.into()),
-            BTreeMap::from([(0, RecordKind::AllTime)])
+        assert_eq!(records.record_sets(2.into()), BTreeMap::new());
+        assert_eq!(keys(&records, 1), []);
+    }
+
+    #[test]
+    fn test_heavier_set_with_a_lower_estimated_one_rep_max_is_no_record_set() {
+        let records = personal_records(
+            &[
+                session(1, 0, &[lift(5, 100.0)]),
+                session(2, 1, &[lift(1, 105.0)]),
+            ],
+            &[],
         );
-        assert_eq!(
-            records.record_sets(3.into()),
-            BTreeMap::from([(0, RecordKind::AllTime)])
-        );
-        let all_time = records.records(EXERCISE_ID.into(), date(2));
-        assert_eq!(
-            all_time[&(Side::Unset, RecordValue::Weight)]
-                .all_time
-                .session_id,
-            3.into()
-        );
-        assert_eq!(
-            all_time[&(Side::Unset, RecordValue::OneRepMax)]
-                .all_time
-                .session_id,
-            2.into()
-        );
+
+        assert_eq!(records.record_sets(2.into()), BTreeMap::new());
+        assert_eq!(keys(&records, 1), [(Side::Unset, RecordValue::OneRepMax)]);
     }
 
     #[test]
@@ -915,39 +875,6 @@ mod tests {
         assert_eq!(
             records.record_sets(3.into()),
             BTreeMap::from([(0, RecordKind::AllTime)])
-        );
-    }
-
-    #[test]
-    fn test_set_with_an_all_time_weight_and_a_recent_estimated_one_rep_max_record_is_marked_all_time()
-     {
-        let records = personal_records(
-            &[
-                session(1, 0, &[lift(10, 150.0)]),
-                session(2, 300, &[lift(5, 100.0)]),
-                session(3, 310, &[lift(1, 160.0)]),
-            ],
-            &[],
-        );
-
-        assert_eq!(
-            records.record_sets(3.into()),
-            BTreeMap::from([(0, RecordKind::AllTime)])
-        );
-        let records = records.records(EXERCISE_ID.into(), date(310));
-        assert_eq!(
-            records[&(Side::Unset, RecordValue::Weight)].all_time,
-            record(160.0, 3, 310)
-        );
-        assert_eq!(
-            records[&(Side::Unset, RecordValue::OneRepMax)].recent,
-            Some(record(160.0, 3, 310))
-        );
-        assert_eq!(
-            records[&(Side::Unset, RecordValue::OneRepMax)]
-                .all_time
-                .session_id,
-            1.into()
         );
     }
 
@@ -1360,7 +1287,8 @@ mod tests {
     }
 
     #[test]
-    fn test_weight_above_the_recent_weight_record_gives_a_reps_target_of_one() {
+    fn test_weight_above_the_heaviest_recent_weight_gives_the_reps_target_of_an_estimated_one_rep_max()
+     {
         assert_eq!(
             targets(
                 &[lift(5, 100.0)],
@@ -1370,14 +1298,14 @@ mod tests {
                 105.0,
                 RPE::ZERO
             ),
-            reps_target(1)
+            reps_target(4)
         );
     }
 
     #[rstest]
-    #[case::saved_set_before(&[lift(3, 105.0), empty()], 1, 4)]
-    #[case::saved_set_after(&[empty(), lift(3, 105.0)], 0, 1)]
-    fn test_weight_equal_to_that_of_a_saved_set(
+    #[case::saved_set_before(&[lift(5, 105.0), empty()], 1, 6)]
+    #[case::saved_set_after(&[empty(), lift(5, 105.0)], 0, 5)]
+    fn test_target_beats_a_saved_set_before_and_reaches_one_after(
         #[case] elements: &[TrainingSessionElement],
         #[case] element_idx: usize,
         #[case] expected: u32,
@@ -1396,7 +1324,7 @@ mod tests {
     }
 
     #[test]
-    fn test_weight_above_the_weight_record_of_a_weighted_hold_has_no_target() {
+    fn test_weighted_hold_has_no_target() {
         assert_eq!(
             targets(
                 &[set(Side::Unset, 0, 30, 20.0, RPE::ZERO)],

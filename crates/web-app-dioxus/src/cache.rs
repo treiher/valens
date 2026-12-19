@@ -143,6 +143,11 @@ impl Cache {
         load!(self, exercises, get_exercises, "load exercises");
     }
 
+    /// Reloads the routines from the local database and awaits completion.
+    pub async fn load_routines(&self) {
+        load!(self, routines, get_routines, "load routines");
+    }
+
     /// Reloads the training sessions from the local database and awaits completion.
     pub async fn load_training_sessions(&self) {
         load!(

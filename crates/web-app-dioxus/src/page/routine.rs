@@ -1488,7 +1488,7 @@ async fn modify_routine_sections(
         .await
     {
         Ok(_) => {
-            cache.refresh_routines();
+            cache.load_routines().await;
         }
         Err(err) => {
             notify("modify routine", &err);

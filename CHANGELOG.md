@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Training session page: Personal record of the heaviest weight, leaving the estimated 1RM as the only record of a set with a weight
 - Exercise page: Personal record of the heaviest weight
 
+### Fixed
+
+- Routine page: Loss of a change when editing the routine again directly after saving
+
 ## [0.10.0] - 2026-12-12
 
 ### Added

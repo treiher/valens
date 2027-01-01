@@ -4139,7 +4139,7 @@ version = "0.0.0"
 dependencies = [
  "anyhow",
  "assert_approx_eq",
- "base64 0.22.1",
+ "base64 0.23.1",
  "chrono",
  "dioxus",
  "dioxus-ssr",
